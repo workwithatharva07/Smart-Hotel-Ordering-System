@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ember & Rail — Table Ordering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,450;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/particles.js/2.0.0/particles.min.js"></script>
+<style>
+:root{
+  --ink:#15120F; --ink-2:#1E1912; --ink-3:#2A2319; --ink-4:#382F22;
+  --brass:#C9974B; --brass-light:#E3B96E; --brass-dim:#8a6a38;
+  --sage:#7A9471; --sage-light:#9CB693;
+  --rust:#B2503B; --rust-light:#D0715C;
+  --ivory:#F3ECE0; --parchment:#EDE6D8; --parchment-2:#E4DBC8;
+  --muted:#A79C8A; --muted-2:#6f6656;
+  --display:'Fraunces',serif; --body:'Inter',sans-serif; --mono:'IBM Plex Mono',monospace;
+  --radius:14px; --shadow:0 20px 50px -20px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:var(--body); background:var(--ink); color:var(--ivory);
+  -webkit-font-smoothing:antialiased; min-height:100vh; overflow-x:hidden;
+}
+img,svg{display:block;}
+button{font-family:inherit; cursor:pointer;}
+a{color:inherit; text-decoration:none;}
+.icon{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0;}
+::selection{background:var(--brass); color:var(--ink);}
+@media (prefers-reduced-motion: reduce){ *{animation-duration:.01ms !important; transition-duration:.01ms !important;} }
+
+/* ---------- Particles layer ---------- */
+#particles-js{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+}
+#particles-js canvas{pointer-events:none;}
+
+/* ---------- Content wrapper sits above particles ---------- */
+.site{position:relative; z-index:1;}
+
+/* ---------- Sticky nav ---------- */
+.nav{
+  position:fixed; top:0; left:0; right:0; z-index:200;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 5vw; transition:background .35s ease, padding .35s ease, border-color .35s ease, backdrop-filter .35s;
+  border-bottom:1px solid transparent;
+}
+.nav.scrolled{
+  background:rgba(21,18,15,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  padding:12px 5vw; border-color:var(--ink-4);
+}
+.nav-brand{display:flex; align-items:center; gap:10px; font-family:var(--display); font-size:1.25rem; font-weight:600; letter-spacing:.01em;}
+.nav-brand .mark{width:34px; height:34px; border-radius:9px; background:linear-gradient(155deg,var(--brass-light),var(--brass-dim)); display:flex; align-items:center; justify-content:center; color:var(--ink); flex-shrink:0;}
+.nav-links{display:flex; align-items:center; gap:2px; list-style:none;}
+.nav-links a{
+  position:relative; padding:9px 16px; font-size:.88rem; font-weight:500; color:var(--muted); letter-spacing:.01em;
+  transition:color .25s;
+}
+.nav-links a:hover, .nav-links a.active{color:var(--ivory);}
+.nav-links a.active::after{
+  content:''; position:absolute; left:16px; right:16px; bottom:3px; height:2px; background:var(--brass);
+  border-radius:2px;
+}
+.nav-cta{display:flex; gap:10px; align-items:center;}
+.nav-toggle{display:none; background:none; border:1px solid var(--ink-4); color:var(--ivory); width:40px; height:40px; border-radius:8px; align-items:center; justify-content:center;}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:12px 22px; border-radius:10px; font-size:.88rem; font-weight:600; letter-spacing:.01em;
+  border:1px solid transparent; transition:transform .18s ease, box-shadow .18s ease, background .2s, border-color .2s, color .2s;
+  white-space:nowrap;
+}
+.btn:active{transform:scale(.97);}
+.btn-brass{background:linear-gradient(155deg,var(--brass-light),var(--brass)); color:#231a0c; box-shadow:0 10px 24px -10px rgba(201,151,75,.55);}
+.btn-brass:hover{box-shadow:0 14px 30px -10px rgba(201,151,75,.75); transform:translateY(-1px);}
+.btn-ghost{background:transparent; border-color:var(--ink-4); color:var(--ivory);}
+.btn-ghost:hover{border-color:var(--brass); color:var(--brass-light);}
+.btn-sage{background:linear-gradient(155deg,var(--sage-light),var(--sage)); color:#10190f;}
+.btn-block{width:100%;}
+.btn-sm{padding:8px 14px; font-size:.78rem;}
+.btn:disabled{opacity:.4; cursor:not-allowed; transform:none !important;}
+
+/* ---------- Hero ---------- */
+.hero{
+  min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:140px 6vw 90px; position:relative;
+}
+.eyebrow{
+  font-family:var(--mono); font-size:.72rem; letter-spacing:.22em; text-transform:uppercase; color:var(--brass-light);
+  display:inline-flex; align-items:center; gap:10px; padding:7px 16px; border:1px solid var(--ink-4); border-radius:100px;
+  margin-bottom:28px; background:rgba(201,151,75,.06);
+}
+.eyebrow .dot{width:6px; height:6px; border-radius:50%; background:var(--sage); box-shadow:0 0 0 3px rgba(122,148,113,.25);}
+.hero h1{
+  font-family:var(--display); font-weight:600; line-height:1.04; letter-spacing:-.02em;
+  font-size:clamp(2.6rem, 6.4vw, 5.6rem); max-width:16ch; margin-bottom:22px;
+}
+.hero h1 em{font-style:italic; font-weight:500; color:var(--brass-light);}
+.hero p{font-size:1.08rem; color:var(--muted); max-width:52ch; line-height:1.65; margin-bottom:42px;}
+.hero-actions{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-bottom:64px;}
+.hero-flow{
+  display:flex; align-items:center; gap:0; flex-wrap:wrap; justify-content:center; max-width:900px;
+}
+.flow-step{
+  display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 22px; position:relative;
+}
+.flow-step .fs-ic{
+  width:52px; height:52px; border-radius:50%; border:1px solid var(--ink-4); background:var(--ink-2);
+  display:flex; align-items:center; justify-content:center; color:var(--brass-light);
+}
+.flow-step span{font-size:.76rem; color:var(--muted); font-family:var(--mono); letter-spacing:.02em;}
+.flow-arrow{color:var(--ink-4); width:26px; height:26px;}
+
+/* ---------- Generic section ---------- */
+.section{padding:120px 6vw; position:relative;}
+.section-head{max-width:640px; margin:0 auto 64px; text-align:center;}
+.section-head .eyebrow{margin-bottom:20px;}
+.section-head h2{font-family:var(--display); font-size:clamp(1.9rem,3.6vw,2.8rem); font-weight:600; letter-spacing:-.01em; margin-bottom:16px;}
+.section-head p{color:var(--muted); font-size:1rem; line-height:1.7;}
+
+/* features */
+.feature-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--ink-4); border:1px solid var(--ink-4); border-radius:var(--radius); overflow:hidden; max-width:1120px; margin:0 auto;}
+.feature-card{background:var(--ink-2); padding:34px 28px;}
+.feature-card .fc-ic{width:42px; height:42px; border-radius:10px; background:rgba(201,151,75,.1); display:flex; align-items:center; justify-content:center; color:var(--brass-light); margin-bottom:20px;}
+.feature-card h3{font-family:var(--display); font-size:1.15rem; font-weight:600; margin-bottom:10px;}
+.feature-card p{color:var(--muted); font-size:.9rem; line-height:1.6;}
+
+/* menu preview */
+.menu-preview-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; max-width:1120px; margin:0 auto;}
+.mp-card{background:var(--ink-2); border:1px solid var(--ink-4); border-radius:var(--radius); padding:24px; text-align:center; transition:border-color .25s, transform .25s;}
+.mp-card:hover{border-color:var(--brass-dim); transform:translateY(-3px);}
+.mp-card .mp-ic{width:46px; height:46px; margin:0 auto 16px; color:var(--brass-light);}
+.mp-card h4{font-family:var(--display); font-size:1rem; margin-bottom:6px;}
+.mp-card span{font-size:.78rem; color:var(--muted);}
+
+/* contact */
+.contact-wrap{max-width:900px; margin:0 auto; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:20px; padding:56px; display:grid; grid-template-columns:1.1fr 1fr; gap:48px; align-items:center;}
+.contact-copy h2{font-family:var(--display); font-size:2rem; font-weight:600; margin-bottom:14px; letter-spacing:-.01em;}
+.contact-copy p{color:var(--muted); line-height:1.7; margin-bottom:8px; font-size:.95rem;}
+.contact-actions{display:flex; flex-direction:column; gap:12px;}
+.contact-row{
+  display:flex; align-items:center; gap:14px; padding:14px 16px; border:1px solid var(--ink-4); border-radius:12px;
+  transition:border-color .25s, background .25s, transform .2s;
+}
+.contact-row:hover{border-color:var(--brass); background:rgba(201,151,75,.06); transform:translateX(4px);}
+.contact-row .cr-ic{width:38px; height:38px; border-radius:9px; background:var(--ink-3); display:flex; align-items:center; justify-content:center; color:var(--brass-light); flex-shrink:0;}
+.contact-row .cr-text{display:flex; flex-direction:column; gap:2px;}
+.contact-row .cr-text b{font-size:.9rem; font-weight:600;}
+.contact-row .cr-text small{font-size:.76rem; color:var(--muted); font-family:var(--mono);}
+.social-row{display:flex; gap:10px; margin-top:6px;}
+.social-row a{
+  width:42px; height:42px; border-radius:10px; border:1px solid var(--ink-4); display:flex; align-items:center; justify-content:center;
+  color:var(--muted); transition:all .2s;
+}
+.social-row a:hover{color:var(--ink); background:var(--brass-light); border-color:var(--brass-light); transform:translateY(-2px);}
+
+/* footer */
+.footer{padding:40px 6vw; border-top:1px solid var(--ink-4); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;}
+.footer small{color:var(--muted-2); font-family:var(--mono); font-size:.75rem;}
+
+/* ---------- App shell ---------- */
+.app-shell{
+  position:fixed; inset:0; z-index:500; background:var(--ink); display:none; flex-direction:column;
+}
+.app-shell.open{display:flex;}
+.app-topbar{
+  display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--ink-4);
+  background:var(--ink-2); flex-shrink:0;
+}
+.app-topbar-left{display:flex; align-items:center; gap:12px;}
+.app-topbar-left .mark{width:32px; height:32px; border-radius:8px; background:linear-gradient(155deg,var(--brass-light),var(--brass-dim)); display:flex; align-items:center; justify-content:center; color:var(--ink);}
+.app-topbar-left b{font-family:var(--display); font-size:1.05rem;}
+.role-switch{display:flex; gap:4px; background:var(--ink-3); padding:4px; border-radius:10px;}
+.role-switch button{
+  padding:8px 14px; border-radius:7px; border:none; background:transparent; color:var(--muted); font-size:.82rem; font-weight:600;
+  display:flex; align-items:center; gap:6px; transition:all .2s;
+}
+.role-switch button.active{background:var(--brass); color:#231a0c;}
+.app-close{width:36px; height:36px; border-radius:8px; border:1px solid var(--ink-4); background:none; color:var(--ivory); display:flex; align-items:center; justify-content:center;}
+.app-close:hover{border-color:var(--rust-light); color:var(--rust-light);}
+.app-body{flex:1; overflow:auto; position:relative;}
+
+/* ---------- Ticket component (signature element) ---------- */
+.ticket{
+  background:var(--parchment); color:#221c14; border-radius:4px; position:relative;
+  box-shadow:0 12px 30px -14px rgba(0,0,0,.55);
+}
+.ticket::before{
+  content:''; position:absolute; top:-6px; left:0; right:0; height:12px;
+  background-image:radial-gradient(circle 6px at 12px 6px, var(--ink) 6px, transparent 6.5px);
+  background-size:24px 12px; background-repeat:repeat-x;
+}
+.ticket-mono{font-family:var(--mono);}
+
+/* ---------- Customer view ---------- */
+.cust-view{max-width:760px; margin:0 auto; padding:28px 20px 140px;}
+.cust-step-head{margin-bottom:26px;}
+.cust-step-head .k{font-family:var(--mono); font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; color:var(--brass-light);}
+.cust-step-head h2{font-family:var(--display); font-size:1.7rem; margin-top:6px;}
+.cust-step-head p{color:var(--muted); font-size:.9rem; margin-top:6px;}
+
+.table-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:24px;}
+.table-btn{
+  aspect-ratio:1; border-radius:14px; border:1px solid var(--ink-4); background:var(--ink-2); color:var(--ivory);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-family:var(--mono);
+  transition:all .2s;
+}
+.table-btn b{font-size:1.3rem;}
+.table-btn small{color:var(--muted); font-size:.68rem;}
+.table-btn:hover{border-color:var(--brass); transform:translateY(-2px);}
+.table-btn.picked{background:linear-gradient(155deg,var(--brass-light),var(--brass)); color:#231a0c; border-color:transparent;}
+.table-btn.picked small{color:#4a3a1c;}
+.table-manual{display:flex; gap:10px; margin-top:20px;}
+.table-manual input{
+  flex:1; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:10px; padding:12px 14px; color:var(--ivory);
+  font-family:var(--mono); font-size:.95rem;
+}
+.table-manual input:focus{outline:none; border-color:var(--brass);}
+
+.cat-scroller{display:flex; gap:8px; overflow-x:auto; padding:4px 0 18px; scrollbar-width:none;}
+.cat-scroller::-webkit-scrollbar{display:none;}
+.cat-chip{
+  flex-shrink:0; padding:9px 16px; border-radius:100px; border:1px solid var(--ink-4); background:var(--ink-2); color:var(--muted);
+  font-size:.82rem; font-weight:600; display:flex; align-items:center; gap:7px; transition:all .2s;
+}
+.cat-chip.active{background:var(--brass); color:#231a0c; border-color:transparent;}
+.cat-chip .icon{width:15px; height:15px;}
+
+.menu-item{
+  display:flex; gap:14px; padding:16px; border:1px solid var(--ink-4); border-radius:14px; background:var(--ink-2); margin-bottom:12px;
+  align-items:center;
+}
+.menu-item .mi-ic{
+  width:56px; height:56px; border-radius:12px; background:var(--ink-3); display:flex; align-items:center; justify-content:center;
+  color:var(--brass-light); flex-shrink:0;
+}
+.menu-item .mi-body{flex:1; min-width:0;}
+.menu-item .mi-top{display:flex; align-items:center; gap:8px;}
+.veg-dot{width:12px; height:12px; border:1.5px solid var(--sage); border-radius:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.veg-dot::after{content:''; width:6px; height:6px; border-radius:50%; background:var(--sage);}
+.veg-dot.nonveg{border-color:var(--rust-light);}
+.veg-dot.nonveg::after{background:var(--rust-light); border-radius:0; clip-path:polygon(50% 0,100% 100%,0 100%);}
+.menu-item h4{font-family:var(--display); font-size:1.02rem; font-weight:600;}
+.menu-item p{color:var(--muted); font-size:.8rem; line-height:1.5; margin-top:3px;}
+.menu-item .mi-price{font-family:var(--mono); color:var(--brass-light); font-weight:600; margin-top:8px; font-size:.92rem;}
+.mi-actions{flex-shrink:0;}
+.qty-stepper{display:flex; align-items:center; gap:10px; background:var(--ink-3); border-radius:10px; padding:6px 10px;}
+.qty-stepper button{width:22px; height:22px; border-radius:6px; border:none; background:var(--ink-4); color:var(--ivory); display:flex; align-items:center; justify-content:center;}
+.qty-stepper button:hover{background:var(--brass); color:#231a0c;}
+.qty-stepper span{font-family:var(--mono); font-weight:600; min-width:16px; text-align:center;}
+.add-btn{
+  padding:9px 16px; border-radius:9px; border:1px solid var(--brass-dim); background:rgba(201,151,75,.1); color:var(--brass-light);
+  font-size:.8rem; font-weight:700; display:flex; align-items:center; gap:6px;
+}
+.add-btn:hover{background:var(--brass); color:#231a0c;}
+
+.cart-bar{
+  position:fixed; bottom:0; left:0; right:0; z-index:20; padding:14px 20px; background:rgba(30,25,18,.92); backdrop-filter:blur(12px);
+  border-top:1px solid var(--ink-4); display:flex; align-items:center; justify-content:space-between; gap:14px;
+}
+.cart-bar-info{display:flex; align-items:center; gap:12px;}
+.cart-bar-info .badge{
+  width:38px; height:38px; border-radius:10px; background:var(--brass); color:#231a0c; display:flex; align-items:center;
+  justify-content:center; font-family:var(--mono); font-weight:700; font-size:.9rem;
+}
+.cart-bar-info b{font-family:var(--mono); font-size:1.05rem;}
+.cart-bar-info small{display:block; color:var(--muted); font-size:.72rem;}
+
+.review-ticket{padding:22px 20px 26px; margin-top:20px;}
+.review-line{display:flex; justify-content:space-between; align-items:flex-start; padding:9px 0; border-bottom:1px dashed #cfc4ac; font-size:.9rem;}
+.review-line:last-child{border-bottom:none;}
+.review-line .rl-name{font-weight:600;}
+.review-line .rl-qty{font-family:var(--mono); color:#6f6249; font-size:.82rem;}
+.review-line .rl-price{font-family:var(--mono); font-weight:600;}
+.review-remove{background:none; border:none; color:#a83c2a; font-size:.75rem; font-family:var(--mono); text-decoration:underline; padding:0; margin-top:4px;}
+.review-totals{margin-top:16px; padding-top:16px; border-top:1px solid #cfc4ac;}
+.review-totals .rt-row{display:flex; justify-content:space-between; font-size:.85rem; color:#5c5140; margin-bottom:6px; font-family:var(--mono);}
+.review-totals .rt-row.grand{color:#221c14; font-size:1.15rem; font-weight:700; margin-top:10px; font-family:var(--mono);}
+
+.pay-methods{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:22px 0;}
+.pay-method{
+  border:1.5px solid var(--ink-4); background:var(--ink-2); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px;
+  align-items:flex-start; transition:all .2s;
+}
+.pay-method .pm-ic{color:var(--brass-light);}
+.pay-method b{font-size:.92rem;}
+.pay-method small{color:var(--muted); font-size:.75rem;}
+.pay-method.active{border-color:var(--brass); background:rgba(201,151,75,.08);}
+.pay-form{background:var(--ink-2); border:1px solid var(--ink-4); border-radius:14px; padding:20px; margin-bottom:20px;}
+.pay-form label{display:block; font-size:.76rem; color:var(--muted); margin-bottom:6px; font-family:var(--mono); letter-spacing:.03em;}
+.pay-form input{
+  width:100%; background:var(--ink-3); border:1px solid var(--ink-4); border-radius:9px; padding:12px 14px; color:var(--ivory);
+  font-family:var(--mono); font-size:.92rem; margin-bottom:16px;
+}
+.pay-form input:focus{outline:none; border-color:var(--brass);}
+.pay-form .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+.pay-security{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:.76rem; margin-top:-6px;}
+.pay-security .icon{width:14px; height:14px; color:var(--sage);}
+
+.processing-overlay{
+  position:fixed; inset:0; background:rgba(21,18,15,.94); z-index:900; display:none; align-items:center; justify-content:center;
+  flex-direction:column; gap:20px; text-align:center;
+}
+.processing-overlay.show{display:flex;}
+.spinner{width:52px; height:52px; border-radius:50%; border:3px solid var(--ink-4); border-top-color:var(--brass); animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.processing-overlay p{font-family:var(--mono); color:var(--muted); font-size:.85rem;}
+
+.success-wrap{text-align:center; padding:40px 20px;}
+.success-badge{
+  width:78px; height:78px; border-radius:50%; background:radial-gradient(circle,var(--sage-light),var(--sage)); margin:0 auto 22px;
+  display:flex; align-items:center; justify-content:center; color:#0e150d; animation:pop .4s ease;
+}
+@keyframes pop{0%{transform:scale(0);} 70%{transform:scale(1.1);} 100%{transform:scale(1);}}
+.success-wrap h2{font-family:var(--display); font-size:1.7rem; margin-bottom:8px;}
+.success-wrap p{color:var(--muted); font-size:.92rem; margin-bottom:26px;}
+
+.tracker-ticket{padding:26px 22px; margin-top:10px;}
+.tracker-head{display:flex; justify-content:space-between; align-items:flex-start; padding-bottom:16px; border-bottom:1px dashed #cfc4ac; margin-bottom:20px;}
+.tracker-head .th-label{font-family:var(--mono); font-size:.7rem; color:#6f6249; letter-spacing:.1em;}
+.tracker-head .th-val{font-family:var(--mono); font-weight:700; font-size:1.1rem;}
+.status-track{display:flex; justify-content:space-between; position:relative; padding:0 4px;}
+.status-track::before{content:''; position:absolute; top:15px; left:24px; right:24px; height:2px; background:#d8cfba;}
+.status-track .st-fill{position:absolute; top:15px; left:24px; height:2px; background:var(--sage); transition:width .5s ease; width:0%;}
+.status-node{display:flex; flex-direction:column; align-items:center; gap:8px; position:relative; z-index:1; flex:1;}
+.status-node .sn-dot{
+  width:32px; height:32px; border-radius:50%; background:#e4dbc8; border:2px solid #cfc4ac; display:flex; align-items:center;
+  justify-content:center; color:#6f6249; transition:all .3s;
+}
+.status-node.done .sn-dot{background:var(--sage); border-color:var(--sage); color:#0e150d;}
+.status-node.now .sn-dot{background:var(--brass); border-color:var(--brass); color:#231a0c; box-shadow:0 0 0 5px rgba(201,151,75,.25);}
+.status-node span{font-family:var(--mono); font-size:.68rem; color:#6f6249; font-weight:600; text-align:center;}
+.status-node.done span, .status-node.now span{color:#221c14;}
+.tracker-items{margin-top:24px; padding-top:20px; border-top:1px dashed #cfc4ac;}
+
+/* ---------- Kitchen view ---------- */
+.kitchen-view{padding:24px 24px 60px;}
+.kitchen-cols{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; max-width:1400px; margin:0 auto;}
+.kcol-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; padding:0 4px;}
+.kcol-head h3{font-family:var(--display); font-size:1.1rem; display:flex; align-items:center; gap:8px;}
+.kcol-count{font-family:var(--mono); font-size:.75rem; background:var(--ink-3); padding:3px 10px; border-radius:100px; color:var(--muted);}
+.kcol-dot{width:9px; height:9px; border-radius:50%;}
+.kcol.new .kcol-dot{background:var(--rust-light);}
+.kcol.prep .kcol-dot{background:var(--brass-light);}
+.kcol.ready .kcol-dot{background:var(--sage-light);}
+.kcol-body{display:flex; flex-direction:column; gap:14px; min-height:120px;}
+.k-empty{
+  border:1px dashed var(--ink-4); border-radius:14px; padding:30px 16px; text-align:center; color:var(--muted-2); font-size:.82rem;
+  font-family:var(--mono);
+}
+.k-ticket{padding:18px 18px 20px;}
+.k-ticket-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;}
+.k-ticket-head .kt-table{font-family:var(--mono); font-weight:700; font-size:1.3rem;}
+.k-ticket-head .kt-time{font-family:var(--mono); font-size:.72rem; color:#6f6249;}
+.k-ticket-head .kt-id{font-family:var(--mono); font-size:.68rem; color:#9c8f74; letter-spacing:.05em;}
+.k-ticket-items{border-top:1px dashed #cfc4ac; border-bottom:1px dashed #cfc4ac; padding:10px 0; margin-bottom:12px;}
+.k-ticket-items .kti-row{display:flex; justify-content:space-between; font-size:.85rem; padding:4px 0;}
+.k-ticket-items .kti-row b{font-family:var(--mono);}
+.k-ticket-actions{display:flex; gap:8px;}
+.k-ticket-actions button{flex:1; font-family:var(--mono); font-weight:700;}
+.pulse{animation:pulseGlow 1.8s ease-in-out infinite;}
+@keyframes pulseGlow{0%,100%{box-shadow:0 12px 30px -14px rgba(0,0,0,.55);} 50%{box-shadow:0 12px 30px -14px rgba(178,80,59,.6);}}
+
+/* ---------- Admin view ---------- */
+.admin-view{display:flex; height:100%;}
+.admin-side{width:220px; flex-shrink:0; border-right:1px solid var(--ink-4); padding:20px 14px; background:var(--ink-2);}
+.admin-side button{
+  width:100%; text-align:left; padding:11px 14px; border-radius:9px; border:none; background:transparent; color:var(--muted);
+  font-size:.86rem; font-weight:600; display:flex; align-items:center; gap:10px; margin-bottom:4px; transition:all .2s;
+}
+.admin-side button:hover{background:var(--ink-3); color:var(--ivory);}
+.admin-side button.active{background:var(--brass); color:#231a0c;}
+.admin-main{flex:1; overflow:auto; padding:28px 32px;}
+.admin-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;}
+.admin-head h2{font-family:var(--display); font-size:1.5rem;}
+
+.stat-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px;}
+.stat-card{background:var(--ink-2); border:1px solid var(--ink-4); border-radius:14px; padding:20px;}
+.stat-card .sc-label{font-family:var(--mono); font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em;}
+.stat-card .sc-val{font-family:var(--display); font-size:1.9rem; font-weight:600; margin-top:8px;}
+.stat-card .sc-sub{font-size:.76rem; color:var(--sage-light); margin-top:4px; font-family:var(--mono);}
+
+.data-table{width:100%; border-collapse:collapse; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:14px; overflow:hidden;}
+.data-table th{text-align:left; font-family:var(--mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:12px 16px; background:var(--ink-3); border-bottom:1px solid var(--ink-4);}
+.data-table td{padding:13px 16px; font-size:.86rem; border-bottom:1px solid var(--ink-3);}
+.data-table tr:last-child td{border-bottom:none;}
+.pill{font-family:var(--mono); font-size:.7rem; font-weight:600; padding:4px 10px; border-radius:100px; display:inline-flex; align-items:center; gap:5px;}
+.pill.placed{background:rgba(178,80,59,.15); color:var(--rust-light);}
+.pill.preparing{background:rgba(201,151,75,.15); color:var(--brass-light);}
+.pill.ready{background:rgba(122,148,113,.15); color:var(--sage-light);}
+.pill.served{background:var(--ink-3); color:var(--muted);}
+.pill.paid{background:rgba(122,148,113,.15); color:var(--sage-light);}
+
+.admin-toolbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; gap:12px; flex-wrap:wrap;}
+.admin-toolbar select, .admin-toolbar input{
+  background:var(--ink-2); border:1px solid var(--ink-4); color:var(--ivory); padding:9px 12px; border-radius:9px; font-size:.84rem;
+  font-family:var(--body);
+}
+.menu-admin-grid{display:grid; gap:12px;}
+.menu-admin-row{display:flex; align-items:center; gap:14px; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:12px; padding:14px 16px;}
+.menu-admin-row .ma-name{flex:1; min-width:0;}
+.menu-admin-row .ma-name b{font-size:.92rem;}
+.menu-admin-row .ma-name small{display:block; color:var(--muted); font-size:.76rem; font-family:var(--mono); margin-top:2px;}
+.menu-admin-row input[type=text], .menu-admin-row input[type=number]{
+  background:var(--ink-3); border:1px solid var(--ink-4); color:var(--ivory); padding:8px 10px; border-radius:8px; font-size:.82rem;
+  font-family:var(--mono); width:90px;
+}
+.icon-btn{width:34px; height:34px; border-radius:8px; border:1px solid var(--ink-4); background:var(--ink-3); color:var(--muted); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.icon-btn:hover{border-color:var(--rust-light); color:var(--rust-light);}
+.icon-btn.edit:hover{border-color:var(--brass); color:var(--brass-light);}
+.toggle{width:40px; height:22px; border-radius:100px; background:var(--ink-4); position:relative; border:none; flex-shrink:0;}
+.toggle::after{content:''; width:16px; height:16px; border-radius:50%; background:var(--muted); position:absolute; top:3px; left:3px; transition:all .2s;}
+.toggle.on{background:rgba(122,148,113,.3);}
+.toggle.on::after{background:var(--sage-light); left:21px;}
+
+.form-inline{display:flex; gap:10px; flex-wrap:wrap; align-items:center; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:12px; padding:16px;}
+.form-inline input, .form-inline select{
+  background:var(--ink-3); border:1px solid var(--ink-4); color:var(--ivory); padding:10px 12px; border-radius:8px; font-size:.84rem;
+  font-family:var(--body);
+}
+.chart-bars{display:flex; align-items:flex-end; gap:14px; height:200px; padding:20px 10px 0; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:14px;}
+.chart-bar{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; height:100%;}
+.chart-bar .bar-fill{width:100%; max-width:44px; background:linear-gradient(180deg,var(--brass-light),var(--brass-dim)); border-radius:6px 6px 0 0; transition:height .6s ease;}
+.chart-bar span{font-size:.72rem; color:var(--muted); text-align:center; font-family:var(--mono);}
+.chart-bar b{font-size:.72rem; font-family:var(--mono); color:var(--ivory);}
+
+.empty-state{text-align:center; padding:60px 20px; color:var(--muted-2);}
+.empty-state .icon{width:40px; height:40px; margin:0 auto 14px;}
+
+/* ---------- Modal ---------- */
+.modal-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:800; display:none; align-items:center; justify-content:center; padding:20px;}
+.modal-backdrop.show{display:flex;}
+.modal{background:var(--ink-2); border:1px solid var(--ink-4); border-radius:16px; padding:28px; max-width:420px; width:100%;}
+.modal h3{font-family:var(--display); font-size:1.3rem; margin-bottom:6px;}
+.modal p{color:var(--muted); font-size:.88rem; margin-bottom:20px;}
+.modal-actions{display:flex; gap:10px; justify-content:flex-end; margin-top:22px;}
+
+/* ---------- Responsive ---------- */
+@media (max-width:980px){
+  .feature-grid{grid-template-columns:1fr;}
+  .menu-preview-grid{grid-template-columns:repeat(2,1fr);}
+  .contact-wrap{grid-template-columns:1fr; padding:32px;}
+  .kitchen-cols{grid-template-columns:1fr;}
+  .admin-side{width:180px;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:720px){
+  .nav-links{display:none;}
+  .nav-toggle{display:flex;}
+  .nav-cta .btn span{display:none;}
+  .hero{padding-top:120px;}
+  .flow-step{padding:0 12px;}
+  .flow-step span{display:none;}
+  .flow-arrow{width:16px; height:16px;}
+  .table-grid{grid-template-columns:repeat(3,1fr);}
+  .role-switch span{display:none;}
+  .admin-view{flex-direction:column;}
+  .admin-side{width:100%; display:flex; overflow-x:auto; border-right:none; border-bottom:1px solid var(--ink-4); padding:10px;}
+  .admin-side button{white-space:nowrap; margin-bottom:0;}
+  .admin-main{padding:20px 16px;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .menu-admin-row{flex-wrap:wrap;}
+}
+</style>
+</head>
+<body>
+
+<div id="particles-js"></div>
+
+<div class="site">
+
+  <!-- ================= NAV ================= -->
+  <nav class="nav" id="mainNav">
+    <div class="nav-brand">
+      <div class="mark">
+        <svg class="icon" style="width:18px;height:18px;stroke:#231a0c" viewBox="0 0 24 24"><path d="M4 19h16M6 19V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10M9 7V4m6 3V4M9 12h6"/></svg>
+      </div>
+      Ember &amp; Rail
+    </div>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#home" class="active">Home</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="nav-cta">
+      <button class="btn btn-ghost btn-sm" onclick="openApp('kitchen')"><span>Kitchen</span></button>
+      <button class="btn btn-ghost btn-sm" onclick="openApp('admin')"><span>Admin</span></button>
+      <button class="btn btn-brass btn-sm" onclick="openApp('customer')"><span>Order now</span></button>
+      <button class="nav-toggle" aria-label="Menu"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </nav>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="home">
+    <div class="eyebrow"><span class="dot"></span> Live at every table, right now</div>
+    <h1>Order from your table.<br><em>Watch it fire</em> in the kitchen.</h1>
+    <p>Scan the code on your table, browse the menu, pay in seconds, and follow your order from ticket to table — no app download, no waiting for a waiter to take notes.</p>
+    <div class="hero-actions">
+      <button class="btn btn-brass" onclick="openApp('customer')">
+        <svg class="icon" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM8 3v18M16 3v18M3 8h5M16 8h5M3 16h5M16 16h5"/></svg>
+        Scan &amp; view menu
+      </button>
+      <button class="btn btn-ghost" onclick="openApp('kitchen')">
+        <svg class="icon" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M4 19h16M6 19V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10M9 7V4m6 3V4"/></svg>
+        View kitchen dashboard
+      </button>
+    </div>
+    <div class="hero-flow">
+      <div class="flow-step"><div class="fs-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM8 3v18M16 3v18M3 8h5M16 8h5M3 16h5M16 16h5"/></svg></div><span>SCAN</span></div>
+      <svg class="flow-arrow icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="flow-step"><div class="fs-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M4 19h16M6 19V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10M9 7V4m6 3V4"/></svg></div><span>ORDER</span></div>
+      <svg class="flow-arrow icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="flow-step"><div class="fs-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M2 10h20M6 15h2m4 0h6M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg></div><span>PAY</span></div>
+      <svg class="flow-arrow icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="flow-step"><div class="fs-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2C8 6 5 9.5 5 13a7 7 0 0 0 14 0c0-3.5-3-7-7-11z"/></svg></div><span>FIRED</span></div>
+      <svg class="flow-arrow icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="flow-step"><div class="fs-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div><span>SERVED</span></div>
+    </div>
+  </section>
+
+  <!-- ================= HOW IT WORKS ================= -->
+  <section class="section" id="how">
+    <div class="section-head">
+      <div class="eyebrow" style="margin:0 auto 20px; width:fit-content;">The system</div>
+      <h2>One rail, three roles</h2>
+      <p>Guests order and pay from their phone. The kitchen sees tickets the instant payment clears. Owners see everything — menu, tables, orders, and sales — from one dashboard.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="fc-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 18h.01M8 21h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2z"/></svg></div>
+        <h3>No app, no queue</h3>
+        <p>Guests scan the table's code, land straight on the menu, and pay by UPI or card without flagging down staff.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2C8 6 5 9.5 5 13a7 7 0 0 0 14 0c0-3.5-3-7-7-11z"/></svg></div>
+        <h3>Fires straight to the pass</h3>
+        <p>The moment payment succeeds, a ticket lands on the kitchen rail with the table number and full order — no re-keying.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <h3>Status the guest can see</h3>
+        <p>Placed, Preparing, Ready, Served — every update the kitchen makes reflects back on the guest's phone in real time.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></div>
+        <h3>Sales, without the spreadsheet</h3>
+        <p>Owners track revenue, top dishes, table turnover and payment mix from a single admin view.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+        <h3>Menu control in seconds</h3>
+        <p>Add a dish, 86 it when it runs out, or move the price — it's live on every table instantly.</p>
+      </div>
+      <div class="feature-card">
+        <div class="fc-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM19 11a7 7 0 0 1-14 0M12 18v4"/></svg></div>
+        <h3>Built for a busy floor</h3>
+        <p>Mobile-first for guests, kanban-fast for the kitchen — every screen is built for one hand and low light.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MENU PREVIEW ================= -->
+  <section class="section" id="menu">
+    <div class="section-head">
+      <div class="eyebrow" style="margin:0 auto 20px; width:fit-content;">A taste of the menu</div>
+      <h2>Six sections, always fresh</h2>
+      <p>The live menu is fully editable from the admin dashboard — this is what's on tonight.</p>
+    </div>
+    <div class="menu-preview-grid" id="menuPreviewGrid"></div>
+    <div style="text-align:center; margin-top:36px;">
+      <button class="btn btn-brass" onclick="openApp('customer')">Browse full menu &amp; order</button>
+    </div>
+  </section>
+
+  <!-- ================= CONTACT ================= -->
+  <section class="section" id="contact">
+    <div class="contact-wrap">
+      <div class="contact-copy">
+        <div class="eyebrow" style="margin-bottom:18px;">Get in touch</div>
+        <h2>Questions, bookings,<br>or a table for tonight.</h2>
+        <p>Reach the front of house directly — for reservations, private events, or anything the digital menu can't answer.</p>
+        <p style="margin-top:18px;">Open daily, 12:00 PM – 11:30 PM.</p>
+        <div class="social-row">
+          <a href="#" aria-label="Instagram" title="Instagram"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+          <a href="#" aria-label="WhatsApp" title="WhatsApp"><svg class="icon" viewBox="0 0 24 24"><path d="M3 21l1.5-4A8 8 0 1 1 8 20L3 21z"/><path d="M8.5 9.5c0 3 2.5 5.5 5.5 5.5.5-1 1-1.5.5-2l-1.5-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-1.5c-.5-.5-1 0-2 .5z" fill="currentColor" stroke="none"/></svg></a>
+          <a href="#" aria-label="X / Twitter" title="X"><svg class="icon" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></a>
+          <a href="#" aria-label="Google Maps" title="Directions"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21s7-7.5 7-12a7 7 0 1 0-14 0c0 4.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></a>
+        </div>
+      </div>
+      <div class="contact-actions">
+        <a class="contact-row" href="mailto:hello@emberandrail.com">
+          <div class="cr-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 6l8 7 8-7"/></svg></div>
+          <div class="cr-text"><b>Email us</b><small>hello@emberandrail.com</small></div>
+        </a>
+        <a class="contact-row" href="tel:+911234567890">
+          <div class="cr-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 3a2 2 0 0 1-.5 2.1L8 10a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c1 .3 2 .5 3 .7a2 2 0 0 1 1.7 2z"/></svg></div>
+          <div class="cr-text"><b>Call the host stand</b><small>+91 12345 67890</small></div>
+        </a>
+        <a class="contact-row" href="#" onclick="return false;">
+          <div class="cr-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21s7-7.5 7-12a7 7 0 1 0-14 0c0 4.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
+          <div class="cr-text"><b>Find us</b><small>14 Marigold Lane, Koramangala</small></div>
+        </a>
+        <a class="contact-row" href="#" onclick="return false;">
+          <div class="cr-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 2a10 10 0 1 0 .01 0z"/></svg></div>
+          <div class="cr-text"><b>Kitchen hours</b><small>12:00 PM – 11:30 PM daily</small></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <small>© 2026 Ember &amp; Rail · Digital table ordering, front to back of house</small>
+    <small>Prototype build — payments simulated</small>
+  </footer>
+</div>
+
+<!-- ================= APP SHELL ================= -->
+<div class="app-shell" id="appShell">
+  <div class="app-topbar">
+    <div class="app-topbar-left">
+      <div class="mark"><svg class="icon" style="width:16px;height:16px;stroke:#231a0c" viewBox="0 0 24 24"><path d="M4 19h16M6 19V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10M9 7V4m6 3V4"/></svg></div>
+      <b id="appTitle">Ember &amp; Rail</b>
+    </div>
+    <div class="role-switch" id="roleSwitch">
+      <button data-role="customer" onclick="switchRole('customer')">
+        <svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg><span>Guest</span>
+      </button>
+      <button data-role="kitchen" onclick="switchRole('kitchen')">
+        <svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M12 2C8 6 5 9.5 5 13a7 7 0 0 0 14 0c0-3.5-3-7-7-11z"/></svg><span>Kitchen</span>
+      </button>
+      <button data-role="admin" onclick="switchRole('admin')">
+        <svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM19 11a7 7 0 0 1-14 0M12 18v4"/></svg><span>Admin</span>
+      </button>
+    </div>
+    <button class="app-close" onclick="closeApp()"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="app-body" id="appBody"></div>
+</div>
+
+<div class="processing-overlay" id="processingOverlay">
+  <div class="spinner"></div>
+  <p id="processingText">Contacting your bank…</p>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+/* =====================================================================
+   EMBER & RAIL — restaurant ordering / kitchen / admin prototype
+   All data synced through the artifact's persistent shared storage.
+   ===================================================================== */
+
+/* ---------- Icons for menu categories & misc ---------- */
+const CAT_ICONS = {
+  starters:'<path d="M4 21l7-7M14 10l7-7M4 10l4 4M14 3l4 4M8 3l13 13M3 8l13 13"/>',
+  mains:'<path d="M12 2C8 6 5 9.5 5 13a7 7 0 0 0 14 0c0-3.5-3-7-7-11z"/>',
+  breads:'<path d="M4 12c0-4 3.5-7 8-7s8 3 8 7-3.5 7-8 7-8-3-8-7z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
+  rice:'<path d="M4 13c2-4 6-6 8-6s6 2 8 6M4 13c0 4 3.5 7 8 7s8-3 8-7M4 13h16"/>',
+  desserts:'<path d="M12 3c1.5 2 1.5 3.5 0 5-1.5-1.5-1.5-3 0-5zM6 10c0-1.5 2.5-2 6-2s6 .5 6 2M4 10h16l-2 9H6z"/>',
+  beverages:'<path d="M7 3h10l-1.5 14a2 2 0 0 1-2 1.8h-3a2 2 0 0 1-2-1.8L7 3z"/><path d="M6 8h12"/>'
+};
+const CAT_LABELS = {starters:'Starters', mains:'Mains', breads:'Breads', rice:'Rice & Biryani', desserts:'Desserts', beverages:'Beverages'};
+
+function catIcon(cat, cls){ return `<svg class="icon ${cls||''}" viewBox="0 0 24 24">${CAT_ICONS[cat]||CAT_ICONS.mains}</svg>`; }
+
+/* ---------- Seed menu ---------- */
+const SEED_MENU = [
+  {id:'m01', name:'Paneer Tikka', category:'starters', price:249, desc:'Char-grilled cottage cheese, smoked pepper marinade', veg:true, available:true},
+  {id:'m02', name:'Chicken Seekh Kebab', category:'starters', price:289, desc:'Minced chicken skewers, mint chutney', veg:false, available:true},
+  {id:'m03', name:'Crispy Corn Chaat', category:'starters', price:199, desc:'Toasted corn, tangy masala, pomegranate', veg:true, available:true},
+  {id:'m04', name:'Butter Chicken', category:'mains', price:379, desc:'Tandoori chicken in tomato-butter gravy', veg:false, available:true},
+  {id:'m05', name:'Dal Makhani', category:'mains', price:299, desc:'Slow-cooked black lentils, cream, smoked butter', veg:true, available:true},
+  {id:'m06', name:'Paneer Lababdar', category:'mains', price:329, desc:'Cottage cheese in a rich cashew-tomato sauce', veg:true, available:true},
+  {id:'m07', name:'Kadai Mutton', category:'mains', price:449, desc:'Slow-braised mutton, kadai masala, bell pepper', veg:false, available:true},
+  {id:'m08', name:'Butter Naan', category:'breads', price:69, desc:'Tandoor-baked, brushed with butter', veg:true, available:true},
+  {id:'m09', name:'Garlic Naan', category:'breads', price:79, desc:'Stuffed with roasted garlic & coriander', veg:true, available:true},
+  {id:'m10', name:'Tandoori Roti', category:'breads', price:49, desc:'Whole wheat, char-baked', veg:true, available:true},
+  {id:'m11', name:'Hyderabadi Chicken Biryani', category:'rice', price:369, desc:'Slow dum-cooked, saffron, fried onion', veg:false, available:true},
+  {id:'m12', name:'Veg Dum Biryani', category:'rice', price:299, desc:'Seasonal vegetables, basmati, whole spices', veg:true, available:true},
+  {id:'m13', name:'Jeera Rice', category:'rice', price:169, desc:'Basmati tempered with cumin & ghee', veg:true, available:true},
+  {id:'m14', name:'Gulab Jamun', category:'desserts', price:129, desc:'Warm milk dumplings in cardamom syrup', veg:true, available:true},
+  {id:'m15', name:'Gajar Ka Halwa', category:'desserts', price:159, desc:'Slow-cooked carrot, khoya, pistachio', veg:true, available:true},
+  {id:'m16', name:'Masala Chai', category:'beverages', price:79, desc:'Hand-pounded spice blend, full-cream milk', veg:true, available:true},
+  {id:'m17', name:'Mango Lassi', category:'beverages', price:129, desc:'Alphonso mango, churned yoghurt', veg:true, available:true},
+  {id:'m18', name:'Fresh Lime Soda', category:'beverages', price:99, desc:'Sweet, salted, or mixed', veg:true, available:true},
+];
+const SEED_TABLES = Array.from({length:12}, (_,i)=>({number:i+1, seats: i%4===0?6:4}));
+
+/* ---------- Storage helpers ---------- */
+async function sGet(key, shared){ try{ const r = await window.storage.get(key, !!shared); return r?r.value:null; }catch(e){ return null; } }
+async function sSet(key, value, shared){ try{ return await window.storage.set(key, value, !!shared); }catch(e){ console.error('storage set failed', e); return null; } }
+async function sList(prefix, shared){ try{ const r = await window.storage.list(prefix, !!shared); return r?r.keys:[]; }catch(e){ return []; } }
+
+let MENU = [];
+let TABLES = [];
+
+async function ensureSeed(){
+  let menuRaw = await sGet('menu-items', true);
+  if(!menuRaw){ await sSet('menu-items', JSON.stringify(SEED_MENU), true); MENU = SEED_MENU.slice(); }
+  else { try{ MENU = JSON.parse(menuRaw); }catch(e){ MENU = SEED_MENU.slice(); } }
+
+  let tablesRaw = await sGet('tables-config', true);
+  if(!tablesRaw){ await sSet('tables-config', JSON.stringify(SEED_TABLES), true); TABLES = SEED_TABLES.slice(); }
+  else { try{ TABLES = JSON.parse(tablesRaw); }catch(e){ TABLES = SEED_TABLES.slice(); } }
+}
+async function saveMenu(){ await sSet('menu-items', JSON.stringify(MENU), true); }
+async function saveTables(){ await sSet('tables-config', JSON.stringify(TABLES), true); }
+
+async function getAllOrders(){
+  const keys = await sList('order-', true);
+  const orders = [];
+  for(const k of keys){
+    const raw = await sGet(k, true);
+    if(raw){ try{ orders.push(JSON.parse(raw)); }catch(e){} }
+  }
+  orders.sort((a,b)=> b.placedAt - a.placedAt);
+  return orders;
+}
+async function saveOrder(order){ await sSet('order-'+order.id, JSON.stringify(order), true); }
+
+function money(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
+function genId(){ return 'ER' + Date.now().toString(36).toUpperCase().slice(-6); }
+function timeAgo(ts){
+  const s = Math.floor((Date.now()-ts)/1000);
+  if(s<60) return s+'s ago';
+  const m = Math.floor(s/60);
+  if(m<60) return m+'m ago';
+  const h = Math.floor(m/60);
+  return h+'h '+(m%60)+'m ago';
+}
+
+/* =====================================================================
+   NAV: sticky + scroll-spy
+   ===================================================================== */
+const nav = document.getElementById('mainNav');
+const navLinks = document.querySelectorAll('#navLinks a');
+const sections = ['home','how','menu','contact'].map(id=>document.getElementById(id));
+window.addEventListener('scroll', ()=>{
+  nav.classList.toggle('scrolled', window.scrollY > 40);
+  let current = sections[0];
+  for(const sec of sections){ if(window.scrollY >= sec.offsetTop - 140) current = sec; }
+  navLinks.forEach(a=>a.classList.toggle('active', a.getAttribute('href') === '#'+current.id));
+}, {passive:true});
+
+/* =====================================================================
+   PARTICLES
+   ===================================================================== */
+function initParticles(){
+  if(typeof particlesJS === 'undefined') return;
+  particlesJS('particles-js', {
+    particles:{
+      number:{value:46, density:{enable:true, value_area:1000}},
+      color:{value:['#C9974B','#E3B96E','#7A9471']},
+      shape:{type:'circle'},
+      opacity:{value:0.35, random:true, anim:{enable:true, speed:0.4, opacity_min:0.05, sync:false}},
+      size:{value:2.6, random:true},
+      line_linked:{enable:false},
+      move:{enable:true, speed:0.55, direction:'top', random:true, straight:false, out_mode:'out'}
+    },
+    interactivity:{ detect_on:'window', events:{ onhover:{enable:false}, onclick:{enable:false}, resize:true } },
+    retina_detect:true
+  });
+}
+
+/* =====================================================================
+   MENU PREVIEW (landing page)
+   ===================================================================== */
+function renderMenuPreview(){
+  const grid = document.getElementById('menuPreviewGrid');
+  const cats = Object.keys(CAT_LABELS);
+  grid.innerHTML = cats.map(c=>{
+    const count = MENU.filter(m=>m.category===c).length;
+    return `<div class="mp-card" onclick="openApp('customer')">
+      <div class="mp-ic">${catIcon(c)}</div>
+      <h4>${CAT_LABELS[c]}</h4>
+      <span>${count} dishes</span>
+    </div>`;
+  }).join('');
+}
+
+/* =====================================================================
+   APP SHELL / ROLE SWITCH
+   ===================================================================== */
+let activeRole = 'customer';
+let pollTimer = null;
+
+function openApp(role){
+  document.getElementById('appShell').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  switchRole(role);
+}
+function closeApp(){
+  document.getElementById('appShell').classList.remove('open');
+  document.body.style.overflow = '';
+  if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+}
+function switchRole(role){
+  activeRole = role;
+  document.querySelectorAll('#roleSwitch button').forEach(b=>b.classList.toggle('active', b.dataset.role===role));
+  if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  if(role==='customer') renderCustomer();
+  else if(role==='kitchen') renderKitchen();
+  else if(role==='admin') renderAdmin();
+}
+
+/* =====================================================================
+   CUSTOMER VIEW
+   ===================================================================== */
+const customer = { table:null, cart:{}, activeCategory:'starters', screen:'table', orderId:null };
+
+function ctIcon(name){
+  const icons = {
+    back:'<path d="M15 18l-6-6 6-6"/>',
+    cart:'<path d="M3 3h2l2.4 12.4a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',
+    upi:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+    card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    check:'<path d="M20 6L9 17l-5-5"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+    receipt:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/>'
+  };
+  return `<svg class="icon" viewBox="0 0 24 24">${icons[name]||''}</svg>`;
+}
+
+function cartCount(){ return Object.values(customer.cart).reduce((a,i)=>a+i.qty,0); }
+function cartTotal(){ return Object.values(customer.cart).reduce((a,i)=>a+i.qty*i.price,0); }
+
+function renderCustomer(){
+  const body = document.getElementById('appBody');
+  if(customer.screen==='table') return renderCustTable(body);
+  if(customer.screen==='menu') return renderCustMenu(body);
+  if(customer.screen==='review') return renderCustReview(body);
+  if(customer.screen==='pay') return renderCustPay(body);
+  if(customer.screen==='success') return renderCustSuccess(body);
+  if(customer.screen==='track') return renderCustTrack(body);
+}
+
+function renderCustTable(body){
+  body.innerHTML = `
+    <div class="cust-view">
+      <div class="cust-step-head">
+        <div class="k">Step 1 of 4</div>
+        <h2>Which table are you at?</h2>
+        <p>Pick your table number, or type it in if it's not listed.</p>
+      </div>
+      <div class="table-grid">
+        ${TABLES.map(t=>`<button class="table-btn ${customer.table===t.number?'picked':''}" onclick="pickTable(${t.number})"><b>${t.number}</b><small>${t.seats} seats</small></button>`).join('')}
+      </div>
+      <div class="table-manual">
+        <input type="number" min="1" placeholder="Or enter table number" id="manualTable" value="${customer.table&&!TABLES.find(t=>t.number===customer.table)?customer.table:''}">
+        <button class="btn btn-ghost" onclick="pickManualTable()">Use this</button>
+      </div>
+      <button class="btn btn-brass btn-block" style="margin-top:26px;" ${customer.table?'':'disabled'} onclick="goScreen('menu')">Continue to menu</button>
+    </div>`;
+}
+function pickTable(n){ customer.table = n; renderCustTable(document.getElementById('appBody')); }
+function pickManualTable(){ const v = parseInt(document.getElementById('manualTable').value); if(v>0){ customer.table=v; renderCustTable(document.getElementById('appBody')); } }
+
+function renderCustMenu(body){
+  const cats = Object.keys(CAT_LABELS);
+  const items = MENU.filter(m=>m.category===customer.activeCategory && m.available);
+  body.innerHTML = `
+    <div class="cust-view" style="padding-bottom:110px;">
+      <div class="cust-step-head">
+        <div class="k" style="display:flex;align-items:center;gap:8px;">
+          <button class="icon-btn" onclick="goScreen('table')" style="width:26px;height:26px;">${ctIcon('back')}</button>
+          Table ${customer.table} · Step 2 of 4
+        </div>
+        <h2>What are you having?</h2>
+      </div>
+      <div class="cat-scroller">
+        ${cats.map(c=>`<button class="cat-chip ${customer.activeCategory===c?'active':''}" onclick="setCat('${c}')">${catIcon(c)} ${CAT_LABELS[c]}</button>`).join('')}
+      </div>
+      <div id="menuItemsList">
+        ${items.length? items.map(renderMenuItem).join('') : `<div class="empty-state">${ctIcon('receipt')}<p>Nothing in this section right now.</p></div>`}
+      </div>
+    </div>
+    ${cartCount()>0? `
+    <div class="cart-bar">
+      <div class="cart-bar-info">
+        <div class="badge">${cartCount()}</div>
+        <div><b>${money(cartTotal())}</b><small>items in cart</small></div>
+      </div>
+      <button class="btn btn-brass" onclick="goScreen('review')">Review order</button>
+    </div>` : ''}
+  `;
+}
+function setCat(c){ customer.activeCategory=c; renderCustMenu(document.getElementById('appBody')); }
+function renderMenuItem(item){
+  const inCart = customer.cart[item.id];
+  const qty = inCart? inCart.qty : 0;
+  return `<div class="menu-item">
+    <div class="mi-ic">${catIcon(item.category)}</div>
+    <div class="mi-body">
+      <div class="mi-top"><span class="veg-dot ${item.veg?'':'nonveg'}"></span><h4>${item.name}</h4></div>
+      <p>${item.desc}</p>
+      <div class="mi-price">${money(item.price)}</div>
+    </div>
+    <div class="mi-actions">
+      ${qty>0 ? `<div class="qty-stepper">
+        <button onclick="changeQty('${item.id}',-1)">−</button>
+        <span>${qty}</span>
+        <button onclick="changeQty('${item.id}',1)">+</button>
+      </div>` : `<button class="add-btn" onclick="changeQty('${item.id}',1)">+ Add</button>`}
+    </div>
+  </div>`;
+}
+function changeQty(id, delta){
+  const item = MENU.find(m=>m.id===id);
+  if(!customer.cart[id]) customer.cart[id] = {id:item.id, name:item.name, price:item.price, qty:0};
+  customer.cart[id].qty += delta;
+  if(customer.cart[id].qty<=0) delete customer.cart[id];
+  renderCustMenu(document.getElementById('appBody'));
+}
+
+function renderCustReview(body){
+  const lines = Object.values(customer.cart);
+  const subtotal = cartTotal();
+  const tax = subtotal*0.05;
+  const total = subtotal+tax;
+  body.innerHTML = `
+    <div class="cust-view">
+      <div class="cust-step-head">
+        <div class="k" style="display:flex;align-items:center;gap:8px;">
+          <button class="icon-btn" onclick="goScreen('menu')" style="width:26px;height:26px;">${ctIcon('back')}</button>
+          Table ${customer.table} · Step 3 of 4
+        </div>
+        <h2>Review your order</h2>
+      </div>
+      <div class="ticket review-ticket">
+        ${lines.length? lines.map(l=>`
+          <div class="review-line">
+            <div>
+              <div class="rl-name">${l.name}</div>
+              <div class="rl-qty">${l.qty} × ${money(l.price)}</div>
+              <button class="review-remove" onclick="changeQty('${l.id}', -${l.qty})">Remove</button>
+            </div>
+            <div class="rl-price">${money(l.qty*l.price)}</div>
+          </div>`).join('') : `<p style="text-align:center;color:#6f6249;padding:20px 0;">Your cart is empty.</p>`}
+        ${lines.length? `
+        <div class="review-totals">
+          <div class="rt-row"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+          <div class="rt-row"><span>Taxes (5%)</span><span>${money(tax)}</span></div>
+          <div class="rt-row grand"><span>Total</span><span>${money(total)}</span></div>
+        </div>` : ''}
+      </div>
+      <button class="btn btn-brass btn-block" style="margin-top:22px;" ${lines.length?'':'disabled'} onclick="goScreen('pay')">Proceed to payment · ${money(total)}</button>
+      <button class="btn btn-ghost btn-block" style="margin-top:10px;" onclick="goScreen('menu')">Add more items</button>
+    </div>`;
+}
+
+let payMethod = 'upi';
+function renderCustPay(body){
+  const subtotal = cartTotal(); const tax = subtotal*0.05; const total = subtotal+tax;
+  body.innerHTML = `
+    <div class="cust-view">
+      <div class="cust-step-head">
+        <div class="k" style="display:flex;align-items:center;gap:8px;">
+          <button class="icon-btn" onclick="goScreen('review')" style="width:26px;height:26px;">${ctIcon('back')}</button>
+          Table ${customer.table} · Step 4 of 4
+        </div>
+        <h2>Pay ${money(total)}</h2>
+        <p>Choose how you'd like to pay. This is a simulated payment for the prototype.</p>
+      </div>
+      <div class="pay-methods">
+        <button class="pay-method ${payMethod==='upi'?'active':''}" onclick="setPay('upi')">
+          <div class="pm-ic">${ctIcon('upi')}</div><b>UPI</b><small>GPay, PhonePe, Paytm</small>
+        </button>
+        <button class="pay-method ${payMethod==='card'?'active':''}" onclick="setPay('card')">
+          <div class="pm-ic">${ctIcon('card')}</div><b>Card</b><small>Credit or debit</small>
+        </button>
+      </div>
+      <div class="pay-form">
+        ${payMethod==='upi' ? `
+          <label>UPI ID</label>
+          <input type="text" id="upiId" placeholder="yourname@upi">
+        ` : `
+          <label>Card number</label>
+          <input type="text" id="cardNum" placeholder="4242 4242 4242 4242" maxlength="19">
+          <div class="grid2">
+            <div><label>Expiry</label><input type="text" id="cardExp" placeholder="MM/YY" maxlength="5"></div>
+            <div><label>CVV</label><input type="text" id="cardCvv" placeholder="•••" maxlength="3"></div>
+          </div>
+        `}
+        <div class="pay-security">${ctIcon('shield')} Payments are encrypted end-to-end. Nothing is stored.</div>
+      </div>
+      <button class="btn btn-brass btn-block" onclick="submitPayment(${total})">Pay ${money(total)}</button>
+    </div>`;
+}
+function setPay(m){ payMethod=m; renderCustPay(document.getElementById('appBody')); }
+
+async function submitPayment(total){
+  const overlay = document.getElementById('processingOverlay');
+  const txt = document.getElementById('processingText');
+  overlay.classList.add('show');
+  const msgs = payMethod==='upi' ? ['Contacting your UPI app…','Waiting for confirmation…','Verifying payment…'] : ['Contacting your bank…','Authorizing card…','Verifying payment…'];
+  let i=0; txt.textContent = msgs[0];
+  const msgTimer = setInterval(()=>{ i=(i+1)%msgs.length; txt.textContent = msgs[i]; }, 550);
+
+  await new Promise(r=>setTimeout(r, 1700));
+  clearInterval(msgTimer);
+  overlay.classList.remove('show');
+
+  const subtotal = cartTotal(); const tax = subtotal*0.05;
+  const order = {
+    id: genId(),
+    table: customer.table,
+    items: Object.values(customer.cart),
+    subtotal, tax, total,
+    paymentMethod: payMethod,
+    paymentStatus: 'paid',
+    orderStatus: 'placed',
+    placedAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  await saveOrder(order);
+  customer.orderId = order.id;
+  customer.cart = {};
+  customer.screen = 'success';
+  renderCustomer();
+}
+
+function renderCustSuccess(body){
+  body.innerHTML = `
+    <div class="cust-view">
+      <div class="success-wrap">
+        <div class="success-badge">${ctIcon('check')}</div>
+        <h2>Payment successful</h2>
+        <p>Your ticket just landed on the kitchen rail for table ${customer.table}.</p>
+        <button class="btn btn-brass btn-block" onclick="goScreen('track')">Track my order</button>
+      </div>
+    </div>`;
+}
+
+async function renderCustTrack(body){
+  const orders = await getAllOrders();
+  const order = orders.find(o=>o.id===customer.orderId);
+  if(!order){
+    body.innerHTML = `<div class="cust-view"><div class="empty-state">${ctIcon('receipt')}<p>Order not found.</p></div></div>`;
+    return;
+  }
+  const steps = ['placed','preparing','ready','served'];
+  const idx = steps.indexOf(order.orderStatus);
+  const fillPct = idx<=0 ? 0 : (idx/(steps.length-1))*100;
+  const labels = {placed:'Placed', preparing:'Preparing', ready:'Ready', served:'Served'};
+  const statusCopy = {
+    placed:'Your order has reached the kitchen — waiting to be accepted.',
+    preparing:'The kitchen is preparing your order now.',
+    ready:'Your order is ready and on its way to your table!',
+    served:'Enjoy your meal!'
+  };
+  body.innerHTML = `
+    <div class="cust-view">
+      <div class="cust-step-head">
+        <div class="k">Order tracking</div>
+        <h2>Table ${order.table}</h2>
+        <p>${statusCopy[order.orderStatus]}</p>
+      </div>
+      <div class="ticket tracker-ticket">
+        <div class="tracker-head">
+          <div><div class="th-label">ORDER</div><div class="th-val">#${order.id}</div></div>
+          <div style="text-align:right;"><div class="th-label">TOTAL</div><div class="th-val">${money(order.total)}</div></div>
+        </div>
+        <div class="status-track">
+          <div class="st-fill" style="width:${fillPct}%"></div>
+          ${steps.map((s,i)=>`<div class="status-node ${i<idx?'done':''} ${i===idx?'now':''}">
+            <div class="sn-dot">${i<idx? ctIcon('check') : (i===idx? ctIcon('clock') : (i+1))}</div>
+            <span>${labels[s]}</span>
+          </div>`).join('')}
+        </div>
+        <div class="tracker-items">
+          ${order.items.map(l=>`<div class="review-line"><div><div class="rl-name">${l.name}</div><div class="rl-qty">${l.qty} × ${money(l.price)}</div></div><div class="rl-price">${money(l.qty*l.price)}</div></div>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-block" style="margin-top:20px;" onclick="startNewOrder()">Place another order</button>
+    </div>`;
+
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async ()=>{
+    if(activeRole!=='customer' || customer.screen!=='track') return;
+    renderCustTrack(document.getElementById('appBody'));
+  }, 3000);
+}
+function startNewOrder(){ customer.screen='menu'; customer.orderId=null; renderCustomer(); }
+function goScreen(s){ customer.screen=s; renderCustomer(); }
+
+/* =====================================================================
+   KITCHEN VIEW
+   ===================================================================== */
+async function renderKitchen(){
+  const body = document.getElementById('appBody');
+  const orders = await getAllOrders();
+  const paid = orders.filter(o=>o.paymentStatus==='paid');
+  const cols = {
+    placed: paid.filter(o=>o.orderStatus==='placed'),
+    preparing: paid.filter(o=>o.orderStatus==='preparing'),
+    ready: paid.filter(o=>o.orderStatus==='ready'),
+  };
+  const colMeta = [
+    {key:'placed', title:'New tickets', cls:'new', next:'preparing', nextLabel:'Accept order', btnClass:'btn-brass'},
+    {key:'preparing', title:'Preparing', cls:'prep', next:'ready', nextLabel:'Mark ready', btnClass:'btn-sage'},
+    {key:'ready', title:'Ready to serve', cls:'ready', next:'served', nextLabel:'Mark served', btnClass:'btn-ghost'},
+  ];
+  body.innerHTML = `
+    <div class="kitchen-view">
+      <div class="kitchen-cols">
+        ${colMeta.map(cm=>`
+          <div class="kcol ${cm.cls}">
+            <div class="kcol-head"><h3><span class="kcol-dot"></span>${cm.title}</h3><span class="kcol-count">${cols[cm.key].length}</span></div>
+            <div class="kcol-body">
+              ${cols[cm.key].length ? cols[cm.key].map(o=>renderKTicket(o, cm)).join('') : `<div class="k-empty">No tickets here</div>`}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(()=>{ if(activeRole==='kitchen') renderKitchen(); }, 3000);
+}
+function renderKTicket(o, cm){
+  const isNew = cm.key==='placed';
+  return `<div class="ticket k-ticket ${isNew?'pulse':''}">
+    <div class="k-ticket-head">
+      <div><div class="kt-table">Table ${o.table}</div><div class="kt-id">#${o.id}</div></div>
+      <div class="kt-time">${timeAgo(o.placedAt)}</div>
+    </div>
+    <div class="k-ticket-items">
+      ${o.items.map(l=>`<div class="kti-row"><span>${l.name}</span><b>×${l.qty}</b></div>`).join('')}
+    </div>
+    <div class="k-ticket-actions">
+      <button class="btn btn-sm ${cm.btnClass}" style="flex:1;" onclick="advanceOrder('${o.id}','${cm.next}')">${cm.nextLabel}</button>
+    </div>
+  </div>`;
+}
+async function advanceOrder(id, next){
+  const orders = await getAllOrders();
+  const order = orders.find(o=>o.id===id);
+  if(!order) return;
+  order.orderStatus = next;
+  order.updatedAt = Date.now();
+  await saveOrder(order);
+  renderKitchen();
+}
+
+/* =====================================================================
+   ADMIN VIEW
+   ===================================================================== */
+let adminTab = 'overview';
+function renderAdmin(){
+  const body = document.getElementById('appBody');
+  body.innerHTML = `
+    <div class="admin-view">
+      <div class="admin-side">
+        ${adminNavBtn('overview','Overview','<path d="M3 3v18h18M7 15l4-4 3 3 5-6"/>')}
+        ${adminNavBtn('menu','Menu','<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>')}
+        ${adminNavBtn('tables','Tables','<path d="M3 3h18v18H3zM8 3v18M16 3v18M3 8h5M16 8h5M3 16h5M16 16h5"/>')}
+        ${adminNavBtn('orders','Orders','<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/>')}
+        ${adminNavBtn('payments','Payments','<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>')}
+        ${adminNavBtn('sales','Sales','<path d="M12 20V10M18 20V4M6 20v-4"/>')}
+      </div>
+      <div class="admin-main" id="adminMain"></div>
+    </div>`;
+  renderAdminTab();
+}
+function adminNavBtn(key,label,icon){
+  return `<button class="${adminTab===key?'active':''}" onclick="setAdminTab('${key}')"><svg class="icon" style="width:16px;height:16px" viewBox="0 0 24 24">${icon}</svg>${label}</button>`;
+}
+function setAdminTab(t){ adminTab=t; renderAdmin(); }
+
+async function renderAdminTab(){
+  const main = document.getElementById('adminMain');
+  if(adminTab==='overview') return renderAdminOverview(main);
+  if(adminTab==='menu') return renderAdminMenu(main);
+  if(adminTab==='tables') return renderAdminTables(main);
+  if(adminTab==='orders') return renderAdminOrders(main);
+  if(adminTab==='payments') return renderAdminPayments(main);
+  if(adminTab==='sales') return renderAdminSales(main);
+}
+
+async function renderAdminOverview(main){
+  const orders = await getAllOrders();
+  const paid = orders.filter(o=>o.paymentStatus==='paid');
+  const today = paid.filter(o=> new Date(o.placedAt).toDateString()===new Date().toDateString());
+  const revenue = today.reduce((a,o)=>a+o.total,0);
+  const active = paid.filter(o=>o.orderStatus!=='served').length;
+  const avgOrder = today.length? revenue/today.length : 0;
+  main.innerHTML = `
+    <div class="admin-head"><h2>Overview</h2></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="sc-label">Revenue today</div><div class="sc-val">${money(revenue)}</div><div class="sc-sub">${today.length} orders</div></div>
+      <div class="stat-card"><div class="sc-label">Active orders</div><div class="sc-val">${active}</div><div class="sc-sub">On the rail now</div></div>
+      <div class="stat-card"><div class="sc-label">Avg order value</div><div class="sc-val">${money(avgOrder)}</div><div class="sc-sub">Today</div></div>
+      <div class="stat-card"><div class="sc-label">Tables live</div><div class="sc-val">${TABLES.length}</div><div class="sc-sub">Configured</div></div>
+    </div>
+    <div class="admin-head"><h2>Recent orders</h2></div>
+    ${renderOrdersTable(orders.slice(0,6))}
+  `;
+}
+
+function renderAdminMenu(main){
+  main.innerHTML = `
+    <div class="admin-head"><h2>Menu items</h2><button class="btn btn-brass btn-sm" onclick="showAddItemModal()">+ Add item</button></div>
+    <div class="menu-admin-grid">
+      ${MENU.map(item=>`
+        <div class="menu-admin-row">
+          <span class="veg-dot ${item.veg?'':'nonveg'}"></span>
+          <div class="ma-name"><b>${item.name}</b><small>${CAT_LABELS[item.category]}</small></div>
+          <input type="number" value="${item.price}" onchange="updatePrice('${item.id}', this.value)">
+          <button class="toggle ${item.available?'on':''}" onclick="toggleAvail('${item.id}')" title="Available"></button>
+          <button class="icon-btn" onclick="deleteItem('${item.id}')"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-9 0v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6"/></svg></button>
+        </div>
+      `).join('')}
+    </div>`;
+}
+async function updatePrice(id, val){ const item = MENU.find(m=>m.id===id); item.price = Math.max(0, parseInt(val)||0); await saveMenu(); }
+async function toggleAvail(id){ const item = MENU.find(m=>m.id===id); item.available = !item.available; await saveMenu(); renderAdminMenu(document.getElementById('adminMain')); }
+async function deleteItem(id){ MENU = MENU.filter(m=>m.id!==id); await saveMenu(); renderAdminMenu(document.getElementById('adminMain')); }
+function showAddItemModal(){
+  openModal(`
+    <h3>Add menu item</h3>
+    <p>It appears on the live menu immediately.</p>
+    <div class="form-inline" style="flex-direction:column; align-items:stretch;">
+      <input type="text" id="newName" placeholder="Dish name">
+      <select id="newCat">${Object.keys(CAT_LABELS).map(c=>`<option value="${c}">${CAT_LABELS[c]}</option>`).join('')}</select>
+      <input type="number" id="newPrice" placeholder="Price (₹)">
+      <input type="text" id="newDesc" placeholder="Short description">
+      <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);"><input type="checkbox" id="newVeg" checked style="width:auto;"> Vegetarian</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-brass btn-sm" onclick="addMenuItem()">Add item</button>
+    </div>
+  `);
+}
+async function addMenuItem(){
+  const name = document.getElementById('newName').value.trim();
+  const price = parseInt(document.getElementById('newPrice').value)||0;
+  if(!name || !price){ return; }
+  MENU.push({
+    id:'m'+Date.now(), name, category:document.getElementById('newCat').value, price,
+    desc:document.getElementById('newDesc').value.trim()||"Chefs special", veg:document.getElementById('newVeg').checked, available:true
+  });
+  await saveMenu();
+  closeModal();
+  renderAdminMenu(document.getElementById('adminMain'));
+}
+
+function renderAdminTables(main){
+  main.innerHTML = `
+    <div class="admin-head"><h2>Tables</h2></div>
+    <div class="form-inline" style="margin-bottom:20px;">
+      <input type="number" id="newTableNum" placeholder="Table number" style="width:140px;">
+      <input type="number" id="newTableSeats" placeholder="Seats" style="width:100px;">
+      <button class="btn btn-brass btn-sm" onclick="addTable()">+ Add table</button>
+    </div>
+    <div class="table-grid" style="grid-template-columns:repeat(6,1fr);">
+      ${TABLES.map(t=>`<div class="table-btn" style="cursor:default;"><b>${t.number}</b><small>${t.seats} seats</small></div>`).join('')}
+    </div>`;
+}
+async function addTable(){
+  const n = parseInt(document.getElementById('newTableNum').value);
+  const s = parseInt(document.getElementById('newTableSeats').value)||4;
+  if(!n || TABLES.find(t=>t.number===n)) return;
+  TABLES.push({number:n, seats:s});
+  TABLES.sort((a,b)=>a.number-b.number);
+  await saveTables();
+  renderAdminTables(document.getElementById('adminMain'));
+}
+
+async function renderAdminOrders(main){
+  const orders = await getAllOrders();
+  main.innerHTML = `
+    <div class="admin-head"><h2>All orders</h2></div>
+    <div class="admin-toolbar">
+      <select id="orderFilter" onchange="filterOrders()">
+        <option value="all">All statuses</option>
+        <option value="placed">Placed</option>
+        <option value="preparing">Preparing</option>
+        <option value="ready">Ready</option>
+        <option value="served">Served</option>
+      </select>
+    </div>
+    <div id="ordersTableWrap">${renderOrdersTable(orders)}</div>`;
+  window._allOrdersCache = orders;
+}
+function filterOrders(){
+  const v = document.getElementById('orderFilter').value;
+  const orders = window._allOrdersCache || [];
+  const filtered = v==='all'? orders : orders.filter(o=>o.orderStatus===v);
+  document.getElementById('ordersTableWrap').innerHTML = renderOrdersTable(filtered);
+}
+function renderOrdersTable(orders){
+  if(!orders.length) return `<div class="empty-state"><p>No orders yet.</p></div>`;
+  return `<table class="data-table">
+    <thead><tr><th>Order</th><th>Table</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th></tr></thead>
+    <tbody>
+      ${orders.map(o=>`<tr>
+        <td class="ticket-mono">#${o.id}</td>
+        <td>Table ${o.table}</td>
+        <td>${o.items.reduce((a,i)=>a+i.qty,0)} items</td>
+        <td class="ticket-mono">${money(o.total)}</td>
+        <td><span class="pill paid">${o.paymentMethod.toUpperCase()}</span></td>
+        <td><span class="pill ${o.orderStatus}">${o.orderStatus}</span></td>
+        <td>${timeAgo(o.placedAt)}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function renderAdminPayments(main){
+  const orders = await getAllOrders();
+  const paid = orders.filter(o=>o.paymentStatus==='paid');
+  const upi = paid.filter(o=>o.paymentMethod==='upi');
+  const card = paid.filter(o=>o.paymentMethod==='card');
+  main.innerHTML = `
+    <div class="admin-head"><h2>Payments</h2></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="sc-label">Total collected</div><div class="sc-val">${money(paid.reduce((a,o)=>a+o.total,0))}</div><div class="sc-sub">${paid.length} transactions</div></div>
+      <div class="stat-card"><div class="sc-label">Via UPI</div><div class="sc-val">${money(upi.reduce((a,o)=>a+o.total,0))}</div><div class="sc-sub">${upi.length} payments</div></div>
+      <div class="stat-card"><div class="sc-label">Via Card</div><div class="sc-val">${money(card.reduce((a,o)=>a+o.total,0))}</div><div class="sc-sub">${card.length} payments</div></div>
+    </div>
+    <div class="admin-head"><h2>Transaction log</h2></div>
+    ${renderOrdersTable(paid)}
+  `;
+}
+
+async function renderAdminSales(main){
+  const orders = await getAllOrders();
+  const paid = orders.filter(o=>o.paymentStatus==='paid');
+  const tally = {};
+  paid.forEach(o=>o.items.forEach(l=>{ tally[l.name]=(tally[l.name]||0)+l.qty; }));
+  const top = Object.entries(tally).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max = top.length? top[0][1] : 1;
+  main.innerHTML = `
+    <div class="admin-head"><h2>Sales</h2></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="sc-label">Total revenue</div><div class="sc-val">${money(paid.reduce((a,o)=>a+o.total,0))}</div><div class="sc-sub">All time (session)</div></div>
+      <div class="stat-card"><div class="sc-label">Orders served</div><div class="sc-val">${paid.filter(o=>o.orderStatus==='served').length}</div><div class="sc-sub">Completed</div></div>
+      <div class="stat-card"><div class="sc-label">Dishes sold</div><div class="sc-val">${paid.reduce((a,o)=>a+o.items.reduce((x,i)=>x+i.qty,0),0)}</div><div class="sc-sub">Total units</div></div>
+      <div class="stat-card"><div class="sc-label">Menu items</div><div class="sc-val">${MENU.length}</div><div class="sc-sub">${MENU.filter(m=>m.available).length} available</div></div>
+    </div>
+    <div class="admin-head"><h2>Top sellers</h2></div>
+    ${top.length? `<div class="chart-bars">
+      ${top.map(([name,qty])=>`<div class="chart-bar"><b>${qty}</b><div class="bar-fill" style="height:${(qty/max)*100}%"></div><span>${name}</span></div>`).join('')}
+    </div>` : `<div class="empty-state"><p>No sales yet — place a demo order to see this fill in.</p></div>`}
+  `;
+}
+
+/* ---------- Modal helpers ---------- */
+function openModal(html){ document.getElementById('modalContent').innerHTML = html; document.getElementById('modalBackdrop').classList.add('show'); }
+function closeModal(){ document.getElementById('modalBackdrop').classList.remove('show'); }
+document.getElementById('modalBackdrop').addEventListener('click', e=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+document.querySelectorAll('.nav-links a').forEach(a=>{
+  a.addEventListener('click', function(e){
+    e.preventDefault();
+    document.querySelector(this.getAttribute('href')).scrollIntoView({behavior:'smooth'});
+  });
+});
+document.querySelector('.nav-toggle').addEventListener('click', ()=>{
+  const links = document.getElementById('navLinks');
+  const open = links.style.display === 'flex';
+  links.style.display = open? 'none' : 'flex';
+  if(!open){ links.style.cssText = 'display:flex; position:fixed; top:64px; left:16px; right:16px; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:12px; flex-direction:column; padding:10px; z-index:250;'; }
+});
+
+(async function init(){
+  initParticles();
+  await ensureSeed();
+  renderMenuPreview();
+})();
+</script>
+
+</body>
+</html>
