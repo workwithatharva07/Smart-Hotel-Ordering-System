@@ -131,7 +131,7 @@ a{color:inherit; text-decoration:none;}
 .menu-preview-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; max-width:1120px; margin:0 auto;}
 .mp-card{background:var(--ink-2); border:1px solid var(--ink-4); border-radius:var(--radius); padding:24px; text-align:center; transition:border-color .25s, transform .25s;}
 .mp-card:hover{border-color:var(--brass-dim); transform:translateY(-3px);}
-.mp-card .mp-ic{width:46px; height:46px; margin:0 auto 16px; color:var(--brass-light);}
+.mp-card .mp-ic{width:72px; height:72px; margin:0 auto 16px; border-radius:16px; overflow:hidden; box-shadow:0 10px 22px -12px rgba(0,0,0,.6);}
 .mp-card h4{font-family:var(--display); font-size:1rem; margin-bottom:6px;}
 .mp-card span{font-size:.78rem; color:var(--muted);}
 
@@ -228,14 +228,29 @@ a{color:inherit; text-decoration:none;}
 .cat-chip.active{background:var(--brass); color:#231a0c; border-color:transparent;}
 .cat-chip .icon{width:15px; height:15px;}
 
+.mi-search{position:relative; margin-bottom:16px;}
+.mi-search input{
+  width:100%; background:var(--ink-2); border:1px solid var(--ink-4); border-radius:12px; padding:12px 14px 12px 42px; color:var(--ivory);
+  font-size:.9rem; font-family:var(--body);
+}
+.mi-search input:focus{outline:none; border-color:var(--brass);}
+.mi-search .icon{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); width:17px; height:17px; pointer-events:none;}
+
 .menu-item{
   display:flex; gap:14px; padding:16px; border:1px solid var(--ink-4); border-radius:14px; background:var(--ink-2); margin-bottom:12px;
   align-items:center;
 }
+.menu-item:hover{border-color:var(--brass-dim);}
+.mi-meta{display:flex; align-items:center; gap:10px; margin-top:7px; flex-wrap:wrap;}
+.badge-tag{font-family:var(--mono); font-size:.62rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:3px 8px; border-radius:100px; display:inline-flex; align-items:center; gap:3px;}
+.badge-tag.bestseller{background:rgba(201,151,75,.18); color:var(--brass-light);}
+.spice-dots{display:inline-flex; gap:2px; align-items:center;}
+.spice-dots .sd{width:6px; height:6px; border-radius:50%; background:var(--ink-4);}
+.spice-dots .sd.on{background:var(--rust-light);}
 .menu-item .mi-ic{
-  width:56px; height:56px; border-radius:12px; background:var(--ink-3); display:flex; align-items:center; justify-content:center;
-  color:var(--brass-light); flex-shrink:0;
+  width:68px; height:68px; border-radius:12px; overflow:hidden; flex-shrink:0; box-shadow:0 8px 18px -10px rgba(0,0,0,.6);
 }
+.ma-thumb{width:40px; height:40px; border-radius:9px; overflow:hidden; flex-shrink:0;}
 .menu-item .mi-body{flex:1; min-width:0;}
 .menu-item .mi-top{display:flex; align-items:center; gap:8px;}
 .veg-dot{width:12px; height:12px; border:1.5px solid var(--sage); border-radius:3px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
@@ -658,43 +673,257 @@ a{color:inherit; text-decoration:none;}
 /* ---------- Icons for menu categories & misc ---------- */
 const CAT_ICONS = {
   starters:'<path d="M4 21l7-7M14 10l7-7M4 10l4 4M14 3l4 4M8 3l13 13M3 8l13 13"/>',
+  soups:'<path d="M3 11h18l-1.5 7a2 2 0 0 1-2 1.6H6.5a2 2 0 0 1-2-1.6L3 11z"/><path d="M8 11V8m4 3V6m4 5V8"/>',
   mains:'<path d="M12 2C8 6 5 9.5 5 13a7 7 0 0 0 14 0c0-3.5-3-7-7-11z"/>',
   breads:'<path d="M4 12c0-4 3.5-7 8-7s8 3 8 7-3.5 7-8 7-8-3-8-7z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
   rice:'<path d="M4 13c2-4 6-6 8-6s6 2 8 6M4 13c0 4 3.5 7 8 7s8-3 8-7M4 13h16"/>',
   desserts:'<path d="M12 3c1.5 2 1.5 3.5 0 5-1.5-1.5-1.5-3 0-5zM6 10c0-1.5 2.5-2 6-2s6 .5 6 2M4 10h16l-2 9H6z"/>',
   beverages:'<path d="M7 3h10l-1.5 14a2 2 0 0 1-2 1.8h-3a2 2 0 0 1-2-1.8L7 3z"/><path d="M6 8h12"/>'
 };
-const CAT_LABELS = {starters:'Starters', mains:'Mains', breads:'Breads', rice:'Rice & Biryani', desserts:'Desserts', beverages:'Beverages'};
+const CAT_LABELS = {starters:'Starters', soups:'Soups', mains:'Mains', breads:'Breads', rice:'Rice & Biryani', desserts:'Desserts', beverages:'Beverages'};
 
 function catIcon(cat, cls){ return `<svg class="icon ${cls||''}" viewBox="0 0 24 24">${CAT_ICONS[cat]||CAT_ICONS.mains}</svg>`; }
 
-/* ---------- Seed menu ---------- */
+/* ---------- Per-dish illustrated art ----------
+   Custom flat-illustration "dish portraits" — one per art style, reused
+   across similar dishes. Chosen over hotlinked stock photos so nothing
+   ever shows a broken image: every plate renders instantly, every time,
+   in a style that matches the ticket/brass/parchment identity. ---------- */
+const DISH_ART = {
+  tikka:      {bg:'#3a2418', fg:['#D97B3F','#E3A15C','#B24A25'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <line x1="16" y1="34" x2="48" y2="34" stroke="#8a6a38" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="23" cy="30" rx="6" ry="5" fill="${u.fg[0]}"/><ellipse cx="23" cy="30" rx="6" ry="5" fill="none" stroke="${u.fg[2]}" stroke-width="1.4"/>
+    <ellipse cx="33" cy="28" rx="6" ry="5" fill="${u.fg[1]}"/><ellipse cx="33" cy="28" rx="6" ry="5" fill="none" stroke="${u.fg[2]}" stroke-width="1.4"/>
+    <ellipse cx="43" cy="31" rx="5.5" ry="4.6" fill="${u.fg[0]}"/><ellipse cx="43" cy="31" rx="5.5" ry="4.6" fill="none" stroke="${u.fg[2]}" stroke-width="1.4"/>
+  `},
+  chaat:      {bg:'#3a3018', fg:['#E3C15C','#7A9471','#B2503B'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <ellipse cx="32" cy="36" rx="20" ry="12" fill="#EDE6D8" opacity=".9"/>
+    <circle cx="23" cy="33" r="2" fill="${u.fg[0]}"/><circle cx="29" cy="30" r="2" fill="${u.fg[0]}"/><circle cx="35" cy="34" r="2" fill="${u.fg[0]}"/><circle cx="41" cy="31" r="2" fill="${u.fg[0]}"/>
+    <circle cx="26" cy="37" r="1.6" fill="${u.fg[2]}"/><circle cx="38" cy="38" r="1.6" fill="${u.fg[2]}"/>
+    <path d="M30 27l2 2M35 26l2 2M25 29l2 2" stroke="${u.fg[1]}" stroke-width="1.6" stroke-linecap="round"/>
+  `},
+  curryRed:   {bg:'#3a1e16', fg:['#C24F30','#E3B96E','#F3ECE0'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M14 34a18 18 0 0 0 36 0z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="34" rx="18" ry="6" fill="${u.fg[0]}"/>
+    <path d="M22 32c3-2 6 2 9 0s6-3 9 0" stroke="${u.fg[2]}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>
+    <circle cx="26" cy="30" r="1.4" fill="${u.fg[1]}"/><circle cx="38" cy="31" r="1.4" fill="${u.fg[1]}"/>
+  `},
+  curryGreen: {bg:'#1c2a18', fg:['#7A9471','#EDE6D8','#4f6a49'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M14 34a18 18 0 0 0 36 0z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="34" rx="18" ry="6" fill="${u.fg[0]}"/>
+    <rect x="24" y="27" width="5" height="5" rx="1" fill="${u.fg[1]}"/>
+    <rect x="33" y="29" width="5" height="5" rx="1" fill="${u.fg[1]}"/>
+  `},
+  curryCream: {bg:'#3a2c16', fg:['#E3B96E','#EDE6D8','#B2503B'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M14 34a18 18 0 0 0 36 0z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="34" rx="18" ry="6" fill="${u.fg[0]}"/>
+    <path d="M23 31c2-2 4 1 6-1s4-2 6 0 4 1 6-1" stroke="${u.fg[1]}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>
+    <circle cx="27" cy="29" r="1.6" fill="${u.fg[2]}"/><circle cx="36" cy="30" r="1.6" fill="${u.fg[2]}"/>
+  `},
+  curryBrown: {bg:'#2a1c12', fg:['#8a5a2e','#E3B96E','#EDE6D8'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M14 34a18 18 0 0 0 36 0z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="34" rx="18" ry="6" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="30" rx="9" ry="2.4" fill="${u.fg[1]}" opacity=".8"/>
+  `},
+  kadai:      {bg:'#331e14', fg:['#B2503B','#7A9471','#E3A15C'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M15 33a17 17 0 0 0 34 0z" fill="${u.fg[0]}"/>
+    <rect x="21" y="26" width="4" height="9" rx="1.5" fill="${u.fg[1]}" transform="rotate(20 21 26)"/>
+    <rect x="34" y="25" width="4" height="9" rx="1.5" fill="${u.fg[1]}" transform="rotate(-15 34 25)"/>
+    <circle cx="29" cy="30" r="2" fill="${u.fg[2]}"/><circle cx="37" cy="31" r="2" fill="${u.fg[2]}"/>
+  `},
+  flatbread:  {bg:'#2c2216', fg:['#E3B96E','#C9974B','#8a6a38'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <ellipse cx="32" cy="33" rx="19" ry="14" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="33" rx="19" ry="14" fill="none" stroke="${u.fg[1]}" stroke-width="1.4"/>
+    <circle cx="24" cy="28" r="1.4" fill="${u.fg[2]}"/><circle cx="34" cy="26" r="1.4" fill="${u.fg[2]}"/><circle cx="40" cy="34" r="1.4" fill="${u.fg[2]}"/><circle cx="27" cy="38" r="1.4" fill="${u.fg[2]}"/>
+  `},
+  biryani:    {bg:'#2c2010', fg:['#EDE6D8','#E3A15C','#B2503B'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M13 30a19 19 0 0 0 38 0z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="30" rx="19" ry="5.5" fill="${u.fg[0]}"/>
+    <g fill="${u.fg[1]}"><rect x="20" y="24" width="1.6" height="1.6"/><rect x="26" y="21" width="1.6" height="1.6"/><rect x="34" y="22" width="1.6" height="1.6"/><rect x="40" y="25" width="1.6" height="1.6"/><rect x="30" y="26" width="1.6" height="1.6"/></g>
+    <path d="M25 25c2-3 4-3 5 0M36 24c2-3 4-3 5 0" stroke="${u.fg[2]}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  `},
+  ricePlain:  {bg:'#26301c', fg:['#EDE6D8','#7A9471'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M13 32a19 19 0 0 0 38 0z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="32" rx="19" ry="5.5" fill="${u.fg[0]}"/>
+    <circle cx="25" cy="30" r="1" fill="${u.fg[1]}"/><circle cx="30" cy="27" r="1" fill="${u.fg[1]}"/><circle cx="37" cy="29" r="1" fill="${u.fg[1]}"/><circle cx="41" cy="32" r="1" fill="${u.fg[1]}"/>
+  `},
+  sweetBall:  {bg:'#331f10', fg:['#8a5a2e','#E3A15C','#C9974B'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <ellipse cx="32" cy="38" rx="18" ry="8" fill="${u.fg[2]}" opacity=".55"/>
+    <circle cx="26" cy="30" r="7" fill="${u.fg[0]}"/><circle cx="26" cy="30" r="7" fill="none" stroke="${u.fg[1]}" stroke-width="1"/>
+    <circle cx="39" cy="32" r="6" fill="${u.fg[0]}"/><circle cx="39" cy="32" r="6" fill="none" stroke="${u.fg[1]}" stroke-width="1"/>
+  `},
+  sweetPale:  {bg:'#332b18', fg:['#EDE6D8','#E3A15C','#E3B96E'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <ellipse cx="32" cy="38" rx="18" ry="8" fill="${u.fg[2]}" opacity=".45"/>
+    <circle cx="26" cy="30" r="7" fill="${u.fg[0]}"/><circle cx="39" cy="32" r="6" fill="${u.fg[0]}"/>
+    <circle cx="24" cy="27" r="1" fill="${u.fg[1]}"/><circle cx="37" cy="29" r="1" fill="${u.fg[1]}"/>
+  `},
+  halwa:      {bg:'#331c10', fg:['#B2503B','#E3A15C','#7A9471'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M17 36c4-9 26-9 30 0" stroke="none" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="36" rx="16" ry="9" fill="${u.fg[0]}"/>
+    <path d="M22 33c3-4 4-6 3-9M30 32c1-4 0-7-1-10M38 33c2-4 2-6 0-9" stroke="${u.fg[1]}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".7"/>
+    <circle cx="27" cy="30" r="1.2" fill="${u.fg[2]}"/><circle cx="35" cy="31" r="1.2" fill="${u.fg[2]}"/>
+  `},
+  jalebi:     {bg:'#331f10', fg:['#E3A15C','#C9974B'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M20 32a8 8 0 1 1 16 0 6 6 0 1 1-12 0 4 4 0 1 1 8 0" fill="none" stroke="${u.fg[0]}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 24c4 2 8 6 8 10" fill="none" stroke="${u.fg[1]}" stroke-width="3" stroke-linecap="round"/>
+  `},
+  tea:        {bg:'#2c2014', fg:['#8a5a2e','#EDE6D8','#A79C8A'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M20 27h20l-2 14a3 3 0 0 1-3 2.5H25a3 3 0 0 1-3-2.5z" fill="${u.fg[1]}"/>
+    <path d="M22 30h18l-1.5 10.5a2 2 0 0 1-2 1.7H25.5a2 2 0 0 1-2-1.7z" fill="${u.fg[0]}"/>
+    <path d="M40 30c3 0 5 2 5 4.5s-2 4.5-5 4.5" fill="none" stroke="${u.fg[1]}" stroke-width="2"/>
+    <path d="M27 22c0-2 2-2 2-4M32 22c0-2 2-2 2-4" stroke="${u.fg[2]}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/>
+  `},
+  coldDrink:  {bg:'#22301c', fg:['#E3A15C','#EDE6D8','#7A9471'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M23 22h18l-2.5 22a2.5 2.5 0 0 1-2.5 2.3h-8a2.5 2.5 0 0 1-2.5-2.3z" fill="none" stroke="${u.fg[1]}" stroke-width="1.6"/>
+    <path d="M24 28h16l-2 15a2 2 0 0 1-2 1.8h-8a2 2 0 0 1-2-1.8z" fill="${u.fg[0]}"/>
+    <rect x="30.5" y="16" width="2" height="12" rx="1" fill="${u.fg[2]}" transform="rotate(12 31.5 22)"/>
+  `},
+  lassi:      {bg:'#33270f', fg:['#E3A15C','#EDE6D8'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M22 22h20l-3 22a3 3 0 0 1-3 2.6H28a3 3 0 0 1-3-2.6z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="22" rx="10" ry="2.4" fill="${u.fg[1]}"/>
+  `},
+  soup:       {bg:'#2c2414', fg:['#E3B96E','#EDE6D8','#7A9471'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <path d="M16 30h32l-2.5 8a5 5 0 0 1-5 3.7H23.5a5 5 0 0 1-5-3.7z" fill="${u.fg[0]}"/>
+    <ellipse cx="32" cy="30" rx="16" ry="4" fill="${u.fg[1]}"/>
+    <path d="M24 22c0-2 2-2 2-4M32 22c0-2 2-2 2-4M40 22c0-2 2-2 2-4" stroke="${u.fg[2]}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>
+  `},
+  fish:       {bg:'#331e14', fg:['#E3A15C','#B2503B'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <ellipse cx="30" cy="32" rx="14" ry="7" fill="${u.fg[0]}"/>
+    <path d="M44 32l6-5v10z" fill="${u.fg[0]}"/>
+    <circle cx="21" cy="30" r="1.4" fill="${u.fg[1]}"/>
+    <path d="M22 32c4-2 8-2 12 0M22 34c4 2 8 2 12 0" stroke="${u.fg[1]}" stroke-width="1" fill="none" opacity=".6"/>
+  `},
+  roll:       {bg:'#2c2216', fg:['#E3B96E','#7A9471','#C24F30'], render:(u)=>`
+    <circle cx="32" cy="32" r="32" fill="${u.bg}"/>
+    <rect x="16" y="26" width="32" height="12" rx="6" fill="${u.fg[0]}"/>
+    <rect x="16" y="26" width="6" height="12" rx="3" fill="${u.fg[1]}"/>
+    <rect x="42" y="26" width="6" height="12" rx="3" fill="${u.fg[2]}"/>
+  `}
+};
+function dishArt(key){
+  const t = DISH_ART[key] || DISH_ART.curryBrown;
+  return `<svg viewBox="0 0 64 64" style="width:100%;height:100%;display:block;">${t.render(t)}</svg>`;
+}
+
+/* ---------- Seed menu ----------
+   Each item carries an `art` key referencing DISH_ART above, so its
+   thumbnail is always a matching, on-brand illustration — never a
+   hotlinked photo that can go missing. ---------- */
 const SEED_MENU = [
-  {id:'m01', name:'Paneer Tikka', category:'starters', price:249, desc:'Char-grilled cottage cheese, smoked pepper marinade', veg:true, available:true},
-  {id:'m02', name:'Chicken Seekh Kebab', category:'starters', price:289, desc:'Minced chicken skewers, mint chutney', veg:false, available:true},
-  {id:'m03', name:'Crispy Corn Chaat', category:'starters', price:199, desc:'Toasted corn, tangy masala, pomegranate', veg:true, available:true},
-  {id:'m04', name:'Butter Chicken', category:'mains', price:379, desc:'Tandoori chicken in tomato-butter gravy', veg:false, available:true},
-  {id:'m05', name:'Dal Makhani', category:'mains', price:299, desc:'Slow-cooked black lentils, cream, smoked butter', veg:true, available:true},
-  {id:'m06', name:'Paneer Lababdar', category:'mains', price:329, desc:'Cottage cheese in a rich cashew-tomato sauce', veg:true, available:true},
-  {id:'m07', name:'Kadai Mutton', category:'mains', price:449, desc:'Slow-braised mutton, kadai masala, bell pepper', veg:false, available:true},
-  {id:'m08', name:'Butter Naan', category:'breads', price:69, desc:'Tandoor-baked, brushed with butter', veg:true, available:true},
-  {id:'m09', name:'Garlic Naan', category:'breads', price:79, desc:'Stuffed with roasted garlic & coriander', veg:true, available:true},
-  {id:'m10', name:'Tandoori Roti', category:'breads', price:49, desc:'Whole wheat, char-baked', veg:true, available:true},
-  {id:'m11', name:'Hyderabadi Chicken Biryani', category:'rice', price:369, desc:'Slow dum-cooked, saffron, fried onion', veg:false, available:true},
-  {id:'m12', name:'Veg Dum Biryani', category:'rice', price:299, desc:'Seasonal vegetables, basmati, whole spices', veg:true, available:true},
-  {id:'m13', name:'Jeera Rice', category:'rice', price:169, desc:'Basmati tempered with cumin & ghee', veg:true, available:true},
-  {id:'m14', name:'Gulab Jamun', category:'desserts', price:129, desc:'Warm milk dumplings in cardamom syrup', veg:true, available:true},
-  {id:'m15', name:'Gajar Ka Halwa', category:'desserts', price:159, desc:'Slow-cooked carrot, khoya, pistachio', veg:true, available:true},
-  {id:'m16', name:'Masala Chai', category:'beverages', price:79, desc:'Hand-pounded spice blend, full-cream milk', veg:true, available:true},
-  {id:'m17', name:'Mango Lassi', category:'beverages', price:129, desc:'Alphonso mango, churned yoghurt', veg:true, available:true},
-  {id:'m18', name:'Fresh Lime Soda', category:'beverages', price:99, desc:'Sweet, salted, or mixed', veg:true, available:true},
+  // Starters
+  {id:'m01', name:'Paneer Tikka', category:'starters', price:249, desc:'Char-grilled cottage cheese, smoked pepper marinade', veg:true, available:true, art:'tikka', bestseller:true, spice:1},
+  {id:'m02', name:'Chicken Seekh Kebab', category:'starters', price:289, desc:'Minced chicken skewers, mint chutney', veg:false, available:true, art:'tikka', spice:1},
+  {id:'m03', name:'Crispy Corn Chaat', category:'starters', price:199, desc:'Toasted corn, tangy masala, pomegranate', veg:true, available:true, art:'chaat'},
+  {id:'m19', name:'Papdi Chaat', category:'starters', price:189, desc:'Crisp wafers, yoghurt, tamarind & mint chutney', veg:true, available:true, art:'chaat'},
+  {id:'m20', name:'Chicken 65', category:'starters', price:299, desc:'Deep-fried curry-leaf & red-chilli chicken bites', veg:false, available:true, art:'tikka', bestseller:true, spice:3},
+  {id:'m21', name:'Hara Bhara Kebab', category:'starters', price:219, desc:'Spinach & green pea patties, mint yoghurt', veg:true, available:true, art:'tikka'},
+  {id:'m23', name:'Amritsari Fish Tikka', category:'starters', price:319, desc:'Carom-seed battered fish, char-grilled', veg:false, available:true, art:'fish', spice:2},
+
+  // Soups
+  {id:'m22', name:'Tomato Dhania Shorba', category:'soups', price:159, desc:'Roasted tomato & coriander soup, cumin tempering', veg:true, available:true, art:'soup'},
+  {id:'m43', name:'Sweet Corn Chicken Soup', category:'soups', price:179, desc:'Shredded chicken, sweet corn, cracked pepper', veg:false, available:true, art:'soup'},
+  {id:'m44', name:'Hot & Sour Vegetable Soup', category:'soups', price:159, desc:'Julienned vegetables, white pepper, vinegar', veg:true, available:true, art:'soup', spice:1},
+
+  // Mains
+  {id:'m04', name:'Butter Chicken', category:'mains', price:379, desc:'Tandoori chicken in tomato-butter gravy', veg:false, available:true, art:'curryRed', bestseller:true, spice:1},
+  {id:'m05', name:'Dal Makhani', category:'mains', price:299, desc:'Slow-cooked black lentils, cream, smoked butter', veg:true, available:true, art:'curryBrown', bestseller:true},
+  {id:'m06', name:'Paneer Lababdar', category:'mains', price:329, desc:'Cottage cheese in a rich cashew-tomato sauce', veg:true, available:true, art:'curryCream'},
+  {id:'m07', name:'Kadai Mutton', category:'mains', price:449, desc:'Slow-braised mutton, kadai masala, bell pepper', veg:false, available:true, art:'kadai', spice:2},
+  {id:'m24', name:'Palak Paneer', category:'mains', price:309, desc:'Cottage cheese in a silky spiced spinach gravy', veg:true, available:true, art:'curryGreen'},
+  {id:'m25', name:'Chicken Tikka Masala', category:'mains', price:389, desc:'Char-grilled chicken in a spiced tomato-cream sauce', veg:false, available:true, art:'curryRed', spice:1},
+  {id:'m26', name:'Malai Kofta', category:'mains', price:319, desc:'Paneer & cashew dumplings, mild creamy gravy', veg:true, available:true, art:'curryCream'},
+  {id:'m27', name:'Rogan Josh', category:'mains', price:459, desc:'Kashmiri mutton curry, whole spice tempering', veg:false, available:true, art:'curryRed', spice:2},
+  {id:'m28', name:'Goan Fish Curry', category:'mains', price:399, desc:'Coconut & kokum simmered river fish', veg:false, available:true, art:'fish', spice:2},
+  {id:'m29', name:'Chana Masala', category:'mains', price:259, desc:'Slow-cooked chickpeas, onion-tomato masala', veg:true, available:true, art:'curryBrown', spice:1},
+
+  // Breads
+  {id:'m08', name:'Butter Naan', category:'breads', price:69, desc:'Tandoor-baked, brushed with butter', veg:true, available:true, art:'flatbread'},
+  {id:'m09', name:'Garlic Naan', category:'breads', price:79, desc:'Stuffed with roasted garlic & coriander', veg:true, available:true, art:'flatbread'},
+  {id:'m10', name:'Tandoori Roti', category:'breads', price:49, desc:'Whole wheat, char-baked', veg:true, available:true, art:'flatbread'},
+  {id:'m30', name:'Missi Roti', category:'breads', price:59, desc:'Gram-flour flatbread, carom seed & spice', veg:true, available:true, art:'flatbread'},
+  {id:'m31', name:'Amritsari Kulcha', category:'breads', price:89, desc:'Stuffed spiced potato kulcha, sesame crust', veg:true, available:true, art:'flatbread'},
+  {id:'m32', name:'Laccha Paratha', category:'breads', price:75, desc:'Multi-layered whole wheat, flaky & buttered', veg:true, available:true, art:'flatbread'},
+
+  // Rice & Biryani
+  {id:'m11', name:'Hyderabadi Chicken Biryani', category:'rice', price:369, desc:'Slow dum-cooked, saffron, fried onion', veg:false, available:true, art:'biryani', bestseller:true, spice:1},
+  {id:'m12', name:'Veg Dum Biryani', category:'rice', price:299, desc:'Seasonal vegetables, basmati, whole spices', veg:true, available:true, art:'biryani'},
+  {id:'m13', name:'Jeera Rice', category:'rice', price:169, desc:'Basmati tempered with cumin & ghee', veg:true, available:true, art:'ricePlain'},
+  {id:'m33', name:'Lucknowi Mutton Biryani', category:'rice', price:459, desc:'Awadhi dum-style, rose water, fried onion', veg:false, available:true, art:'biryani'},
+  {id:'m34', name:'Curd Rice', category:'rice', price:179, desc:'Tempered yoghurt rice, curry leaf & mustard seed', veg:true, available:true, art:'ricePlain'},
+  {id:'m35', name:'Vegetable Pulao', category:'rice', price:229, desc:'Fragrant basmati, garden vegetables, whole spice', veg:true, available:true, art:'ricePlain'},
+
+  // Desserts
+  {id:'m14', name:'Gulab Jamun', category:'desserts', price:129, desc:'Warm milk dumplings in cardamom syrup', veg:true, available:true, art:'sweetBall', bestseller:true},
+  {id:'m15', name:'Gajar Ka Halwa', category:'desserts', price:159, desc:'Slow-cooked carrot, khoya, pistachio', veg:true, available:true, art:'halwa'},
+  {id:'m36', name:'Rasmalai', category:'desserts', price:169, desc:'Saffron milk-soaked paneer discs, pistachio', veg:true, available:true, art:'sweetPale'},
+  {id:'m37', name:'Kheer', category:'desserts', price:139, desc:'Slow-simmered rice pudding, cardamom & almond', veg:true, available:true, art:'sweetPale'},
+  {id:'m38', name:'Jalebi', category:'desserts', price:119, desc:'Crisp saffron-syrup spirals, served warm', veg:true, available:true, art:'jalebi'},
+  {id:'m39', name:'Kesar Pista Kulfi', category:'desserts', price:149, desc:'Traditional saffron & pistachio frozen dessert', veg:true, available:true, art:'sweetBall'},
+
+  // Beverages
+  {id:'m16', name:'Masala Chai', category:'beverages', price:79, desc:'Hand-pounded spice blend, full-cream milk', veg:true, available:true, art:'tea', bestseller:true},
+  {id:'m17', name:'Mango Lassi', category:'beverages', price:129, desc:'Alphonso mango, churned yoghurt', veg:true, available:true, art:'lassi'},
+  {id:'m18', name:'Fresh Lime Soda', category:'beverages', price:99, desc:'Sweet, salted, or mixed', veg:true, available:true, art:'coldDrink'},
+  {id:'m40', name:'Cold Coffee', category:'beverages', price:149, desc:'Whipped cold brew, ice cream float', veg:true, available:true, art:'coldDrink'},
+  {id:'m41', name:'Masala Chaas', category:'beverages', price:79, desc:'Spiced churned buttermilk, roasted cumin', veg:true, available:true, art:'lassi'},
+  {id:'m42', name:'Watermelon Cooler', category:'beverages', price:119, desc:'Fresh watermelon, mint, black salt', veg:true, available:true, art:'coldDrink'},
 ];
 const SEED_TABLES = Array.from({length:12}, (_,i)=>({number:i+1, seats: i%4===0?6:4}));
 
-/* ---------- Storage helpers ---------- */
-async function sGet(key, shared){ try{ const r = await window.storage.get(key, !!shared); return r?r.value:null; }catch(e){ return null; } }
-async function sSet(key, value, shared){ try{ return await window.storage.set(key, value, !!shared); }catch(e){ console.error('storage set failed', e); return null; } }
-async function sList(prefix, shared){ try{ const r = await window.storage.list(prefix, !!shared); return r?r.keys:[]; }catch(e){ return []; } }
+/* ---------- Storage helpers ----------
+   Uses the Claude artifact storage API (window.storage) when available —
+   that's what makes orders sync live between Guest/Kitchen/Admin tabs
+   while previewing inside Claude. If this file is deployed on its own
+   (e.g. Vercel, Netlify, your own server) window.storage won't exist,
+   so it falls back to localStorage automatically. localStorage still
+   syncs across tabs of the SAME browser, which is enough to demo the
+   full flow — but it will NOT sync across different physical devices.
+   For real multi-device sync in production you need a real backend
+   (see the note at the end of the chat). ---------- */
+const HAS_ARTIFACT_STORAGE = (typeof window !== 'undefined' && !!window.storage);
+
+async function sGet(key, shared){
+  try{
+    if(HAS_ARTIFACT_STORAGE){ const r = await window.storage.get(key, !!shared); return r?r.value:null; }
+    return localStorage.getItem('er_'+key);
+  }catch(e){ return null; }
+}
+async function sSet(key, value, shared){
+  try{
+    if(HAS_ARTIFACT_STORAGE){ return await window.storage.set(key, value, !!shared); }
+    localStorage.setItem('er_'+key, value); return true;
+  }catch(e){ console.error('storage set failed', e); return null; }
+}
+async function sList(prefix, shared){
+  try{
+    if(HAS_ARTIFACT_STORAGE){ const r = await window.storage.list(prefix, !!shared); return r?r.keys:[]; }
+    const out = [];
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.startsWith('er_'+prefix)) out.push(k.slice(3));
+    }
+    return out;
+  }catch(e){ return []; }
+}
 
 let MENU = [];
 let TABLES = [];
@@ -774,11 +1003,12 @@ function renderMenuPreview(){
   const grid = document.getElementById('menuPreviewGrid');
   const cats = Object.keys(CAT_LABELS);
   grid.innerHTML = cats.map(c=>{
-    const count = MENU.filter(m=>m.category===c).length;
+    const catItems = MENU.filter(m=>m.category===c);
+    const heroArt = catItems[0] ? catItems[0].art : null;
     return `<div class="mp-card" onclick="openApp('customer')">
-      <div class="mp-ic">${catIcon(c)}</div>
+      <div class="mp-ic">${heroArt ? dishArt(heroArt) : catIcon(c)}</div>
       <h4>${CAT_LABELS[c]}</h4>
-      <span>${count} dishes</span>
+      <span>${catItems.length} dishes</span>
     </div>`;
   }).join('');
 }
@@ -811,7 +1041,7 @@ function switchRole(role){
 /* =====================================================================
    CUSTOMER VIEW
    ===================================================================== */
-const customer = { table:null, cart:{}, activeCategory:'starters', screen:'table', orderId:null };
+const customer = { table:null, cart:{}, activeCategory:'starters', screen:'table', orderId:null, search:'' };
 
 function ctIcon(name){
   const icons = {
@@ -863,7 +1093,10 @@ function pickManualTable(){ const v = parseInt(document.getElementById('manualTa
 
 function renderCustMenu(body){
   const cats = Object.keys(CAT_LABELS);
-  const items = MENU.filter(m=>m.category===customer.activeCategory && m.available);
+  const q = (customer.search||'').trim().toLowerCase();
+  const items = q
+    ? MENU.filter(m=>m.available && (m.name.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q)))
+    : MENU.filter(m=>m.category===customer.activeCategory && m.available);
   body.innerHTML = `
     <div class="cust-view" style="padding-bottom:110px;">
       <div class="cust-step-head">
@@ -873,11 +1106,15 @@ function renderCustMenu(body){
         </div>
         <h2>What are you having?</h2>
       </div>
-      <div class="cat-scroller">
+      <div class="mi-search">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search the menu — try 'biryani' or 'paneer'" value="${customer.search||''}" oninput="setSearch(this.value)">
+      </div>
+      <div class="cat-scroller" style="display:${q?'none':'flex'};">
         ${cats.map(c=>`<button class="cat-chip ${customer.activeCategory===c?'active':''}" onclick="setCat('${c}')">${catIcon(c)} ${CAT_LABELS[c]}</button>`).join('')}
       </div>
       <div id="menuItemsList">
-        ${items.length? items.map(renderMenuItem).join('') : `<div class="empty-state">${ctIcon('receipt')}<p>Nothing in this section right now.</p></div>`}
+        ${items.length? items.map(renderMenuItem).join('') : `<div class="empty-state">${ctIcon('receipt')}<p>${q? `No dishes match "${customer.search}".` : 'Nothing in this section right now.'}</p></div>`}
       </div>
     </div>
     ${cartCount()>0? `
@@ -890,15 +1127,29 @@ function renderCustMenu(body){
     </div>` : ''}
   `;
 }
-function setCat(c){ customer.activeCategory=c; renderCustMenu(document.getElementById('appBody')); }
+function setCat(c){ customer.activeCategory=c; customer.search=''; renderCustMenu(document.getElementById('appBody')); }
+function setSearch(v){
+  customer.search = v;
+  const list = document.getElementById('menuItemsList');
+  const q = v.trim().toLowerCase();
+  const items = q
+    ? MENU.filter(m=>m.available && (m.name.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q)))
+    : MENU.filter(m=>m.category===customer.activeCategory && m.available);
+  list.innerHTML = items.length? items.map(renderMenuItem).join('') : `<div class="empty-state">${ctIcon('receipt')}<p>${q? `No dishes match "${v}".` : 'Nothing in this section right now.'}</p></div>`;
+  const scroller = document.querySelector('.cat-scroller');
+  if(scroller) scroller.style.display = q ? 'none' : 'flex';
+}
 function renderMenuItem(item){
   const inCart = customer.cart[item.id];
   const qty = inCart? inCart.qty : 0;
+  const spiceDots = item.spice ? `<span class="spice-dots">${[1,2,3].map(n=>`<span class="sd ${n<=item.spice?'on':''}"></span>`).join('')}</span>` : '';
+  const bestseller = item.bestseller ? `<span class="badge-tag bestseller">★ Bestseller</span>` : '';
   return `<div class="menu-item">
-    <div class="mi-ic">${catIcon(item.category)}</div>
+    <div class="mi-ic">${dishArt(item.art)}</div>
     <div class="mi-body">
       <div class="mi-top"><span class="veg-dot ${item.veg?'':'nonveg'}"></span><h4>${item.name}</h4></div>
       <p>${item.desc}</p>
+      <div class="mi-meta">${bestseller}${spiceDots}</div>
       <div class="mi-price">${money(item.price)}</div>
     </div>
     <div class="mi-actions">
@@ -1209,8 +1460,9 @@ function renderAdminMenu(main){
     <div class="menu-admin-grid">
       ${MENU.map(item=>`
         <div class="menu-admin-row">
+          <div class="ma-thumb">${dishArt(item.art)}</div>
           <span class="veg-dot ${item.veg?'':'nonveg'}"></span>
-          <div class="ma-name"><b>${item.name}</b><small>${CAT_LABELS[item.category]}</small></div>
+          <div class="ma-name"><b>${item.name}</b><small>${CAT_LABELS[item.category]}${item.bestseller?' · ★ Bestseller':''}</small></div>
           <input type="number" value="${item.price}" onchange="updatePrice('${item.id}', this.value)">
           <button class="toggle ${item.available?'on':''}" onclick="toggleAvail('${item.id}')" title="Available"></button>
           <button class="icon-btn" onclick="deleteItem('${item.id}')"><svg class="icon" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m-9 0v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6"/></svg></button>
@@ -1238,13 +1490,16 @@ function showAddItemModal(){
     </div>
   `);
 }
+const DEFAULT_ART_BY_CATEGORY = {starters:'tikka', soups:'soup', mains:'curryBrown', breads:'flatbread', rice:'biryani', desserts:'sweetBall', beverages:'tea'};
 async function addMenuItem(){
   const name = document.getElementById('newName').value.trim();
   const price = parseInt(document.getElementById('newPrice').value)||0;
   if(!name || !price){ return; }
+  const category = document.getElementById('newCat').value;
   MENU.push({
-    id:'m'+Date.now(), name, category:document.getElementById('newCat').value, price,
-    desc:document.getElementById('newDesc').value.trim()||"Chefs special", veg:document.getElementById('newVeg').checked, available:true
+    id:'m'+Date.now(), name, category, price,
+    desc:document.getElementById('newDesc').value.trim()||"Chefs special", veg:document.getElementById('newVeg').checked, available:true,
+    art: DEFAULT_ART_BY_CATEGORY[category] || 'curryBrown'
   });
   await saveMenu();
   closeModal();
